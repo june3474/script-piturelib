@@ -1,0 +1,653 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	The standard album manager (tasks T096, album-manager-ui.md §3). Control IDs: ui/common.py
+	STANDARD_*. Top: the heading bar (the name field, the poster); left: the source panel with its
+	two tabs; middle: the add button, its arrow pointing right; right: the album panel (members) with
+	its Delete button under the list, at its right end; bottom right: Save and Cancel (layout of
+	Tier 2, 2026-11-19; T175).
+	Looks like Kodi's settings dialogs, as script-picturelib-albums.xml: the screen behind is dimmed,
+	and a dark panel with a lighter border holds the heading bar and the two lists on a lighter shade,
+	with thin separators. Text in font13 (Kodi's fallback font), the path in font12, one size smaller
+	(Estuary: 25 against 30 pixels); a skin without font12 shows font13 there (GUIFontManager::GetFont
+	falls back to font13 in Kodi 20.5 and 21.3). Only the add-on's own images in ../media:
+	white.png tinted with colordiffuse, and the white icons arrow_add.png (on the add button) and
+	poster_auto.png (the poster for "Auto (first picture)", set by the Python). The name field is a
+	button drawn as an input field: a dark inset with a 2-pixel border, the accent colour when
+	focused. The poster is drawn on a button that changes it, at the right end of the heading bar:
+	the button's margin around the poster shows the focus; its heading "Poster" is right-aligned,
+	ending as far before it as "Album name" ends before the name field. If a designated poster cannot
+	be loaded, the poster falls back to DefaultPicture.png, a bare name the user's skin provides.
+	In both lists the cursor row shows while the focus is elsewhere (a lighter row with an accent
+	strip), as in the album list; a folder or album shows its count with "items", so its name is
+	narrower than a picture's. The Folders/Files path is a fadelabel on a dark bar: a plain label
+	stops scrolling after two loops (CGUILabelControl sets a scroll loop count of 2), a fadelabel
+	scrolls on until the end of the path shows, pauses, and starts again; it never takes the focus.
+	Left and up on the source list go to the tab that is on (T177): the Python sets the window
+	property source_tab to albums or folders (ui/common.py STANDARD_TAB_*), and the entry with the
+	condition comes before the plain one, as Kodi takes the first entry whose condition holds
+	(CGUIAction::GetNavigation, Kodi 20.5 and 21.3).
+	Each list has a vertical scroll bar (its pagecontrol, T184) in the 10-pixel gutter between it and
+	its panel background's right edge, as in the album list; showonepage false makes Kodi show it only
+	when the list has more rows than fit. No arrow leads to a bar; after a mouse click on it, left
+	goes back to its list and right where right on the list goes.
+-->
+<window>
+	<defaultcontrol always="true">51</defaultcontrol>
+	<coordinates>
+		<left>160</left>
+		<top>90</top>
+	</coordinates>
+	<controls>
+		<control type="image">
+			<description>Dims the whole screen behind the window</description>
+			<left>-160</left>
+			<top>-90</top>
+			<width>1920</width>
+			<height>1080</height>
+			<texture colordiffuse="B0000000">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Border</description>
+			<left>0</left>
+			<top>0</top>
+			<width>1600</width>
+			<height>900</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Panel</description>
+			<left>2</left>
+			<top>2</top>
+			<width>1596</width>
+			<height>896</height>
+			<texture colordiffuse="FF1B1F24">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Heading bar: album name and poster</description>
+			<left>2</left>
+			<top>2</top>
+			<width>1596</width>
+			<height>86</height>
+			<texture colordiffuse="FF2A313B">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Heading bar separator</description>
+			<left>2</left>
+			<top>88</top>
+			<width>1596</width>
+			<height>2</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Source panel background</description>
+			<left>30</left>
+			<top>95</top>
+			<width>700</width>
+			<height>705</height>
+			<texture colordiffuse="FF232830">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Album panel (members) background</description>
+			<left>870</left>
+			<top>95</top>
+			<width>700</width>
+			<height>705</height>
+			<texture colordiffuse="FF232830">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Separator above the buttons</description>
+			<left>2</left>
+			<top>808</top>
+			<width>1596</width>
+			<height>2</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="label">
+			<left>40</left>
+			<top>20</top>
+			<width>200</width>
+			<height>50</height>
+			<font>font13</font>
+			<aligny>center</aligny>
+			<textcolor>FFCCCCCC</textcolor>
+			<label>$ADDON[script.picturelib 30225]</label>
+		</control>
+		<control type="image">
+			<description>Name field border</description>
+			<left>238</left>
+			<top>18</top>
+			<width>644</width>
+			<height>54</height>
+			<texture colordiffuse="FF555E6B">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Name field border with the focus</description>
+			<left>238</left>
+			<top>18</top>
+			<width>644</width>
+			<height>54</height>
+			<texture colordiffuse="FF12B2E7">white.png</texture>
+			<visible>Control.HasFocus(20)</visible>
+		</control>
+		<control type="button" id="20">
+			<left>240</left>
+			<top>20</top>
+			<width>640</width>
+			<height>50</height>
+			<onright>22</onright>
+			<ondown>31</ondown>
+			<font>font13</font>
+			<align>left</align>
+			<textoffsetx>15</textoffsetx>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF101317">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF101317">white.png</texturenofocus>
+			<label></label>
+		</control>
+		<control type="label">
+			<left>1230</left>
+			<top>20</top>
+			<width>183</width>
+			<height>50</height>
+			<font>font13</font>
+			<align>right</align>
+			<aligny>center</aligny>
+			<textcolor>FFCCCCCC</textcolor>
+			<label>$ADDON[script.picturelib 30226]</label>
+		</control>
+		<control type="button" id="22">
+			<description>Changes the poster; the poster image is drawn over it</description>
+			<left>1430</left>
+			<top>5</top>
+			<width>130</width>
+			<height>80</height>
+			<onleft>20</onleft>
+			<ondown>50</ondown>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF555E6B">white.png</texturenofocus>
+			<label></label>
+		</control>
+		<control type="image" id="21">
+			<left>1435</left>
+			<top>10</top>
+			<width>120</width>
+			<height>70</height>
+			<aspectratio>keep</aspectratio>
+			<texture fallback="DefaultPicture.png" background="true" />
+		</control>
+		<control type="radiobutton" id="31">
+			<left>40</left>
+			<top>100</top>
+			<width>330</width>
+			<height>50</height>
+			<onright>32</onright>
+			<onup>20</onup>
+			<ondown>51</ondown>
+			<font>font13</font>
+			<aligny>center</aligny>
+			<textoffsetx>20</textoffsetx>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<radiowidth>20</radiowidth>
+			<radioheight>20</radioheight>
+			<radioposx>290</radioposx>
+			<textureradioonfocus colordiffuse="FFFFFFFF">white.png</textureradioonfocus>
+			<textureradioonnofocus colordiffuse="FF12B2E7">white.png</textureradioonnofocus>
+			<textureradioofffocus colordiffuse="FF1B1F24">white.png</textureradioofffocus>
+			<textureradiooffnofocus colordiffuse="FF555E6B">white.png</textureradiooffnofocus>
+			<label>$ADDON[script.picturelib 30224]</label>
+		</control>
+		<control type="radiobutton" id="32">
+			<left>390</left>
+			<top>100</top>
+			<width>330</width>
+			<height>50</height>
+			<onleft>31</onleft>
+			<onright>34</onright>
+			<onup>20</onup>
+			<ondown>51</ondown>
+			<font>font13</font>
+			<aligny>center</aligny>
+			<textoffsetx>20</textoffsetx>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<radiowidth>20</radiowidth>
+			<radioheight>20</radioheight>
+			<radioposx>290</radioposx>
+			<textureradioonfocus colordiffuse="FFFFFFFF">white.png</textureradioonfocus>
+			<textureradioonnofocus colordiffuse="FF12B2E7">white.png</textureradioonnofocus>
+			<textureradioofffocus colordiffuse="FF1B1F24">white.png</textureradioofffocus>
+			<textureradiooffnofocus colordiffuse="FF555E6B">white.png</textureradiooffnofocus>
+			<label>$ADDON[script.picturelib 30205]</label>
+		</control>
+		<control type="image">
+			<description>Path bar: a dark inset behind the current path</description>
+			<left>40</left>
+			<top>160</top>
+			<width>680</width>
+			<height>40</height>
+			<texture colordiffuse="FF12151A">white.png</texture>
+		</control>
+		<control type="fadelabel" id="33">
+			<description>The current path; scrolls until its end shows, pauses, and starts again</description>
+			<left>50</left>
+			<top>160</top>
+			<width>660</width>
+			<height>40</height>
+			<font>font12</font>
+			<aligny>center</aligny>
+			<textcolor>FFCCCCCC</textcolor>
+			<scroll>true</scroll>
+			<scrollout>false</scrollout>
+			<pauseatend>2000</pauseatend>
+		</control>
+		<control type="list" id="51">
+			<left>40</left>
+			<top>210</top>
+			<width>680</width>
+			<height>580</height>
+			<orientation>vertical</orientation>
+			<onleft condition="String.IsEqual(Window.Property(source_tab),albums)">32</onleft>
+			<onleft>31</onleft>
+			<onright>34</onright>
+			<onup condition="String.IsEqual(Window.Property(source_tab),albums)">32</onup>
+			<onup>31</onup>
+			<ondown>41</ondown>
+			<pagecontrol>61</pagecontrol>
+			<scrolltime>200</scrolltime>
+			<itemlayout height="70" width="680">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>680</width>
+					<height>66</height>
+					<texture colordiffuse="5012B2E7">white.png</texture>
+					<visible>ListItem.IsSelected</visible>
+				</control>
+				<control type="image">
+					<left>10</left>
+					<top>8</top>
+					<width>50</width>
+					<height>50</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Art(icon)]</texture>
+				</control>
+				<control type="label">
+					<left>80</left>
+					<top>0</top>
+					<width>580</width>
+					<height>66</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFDDDDDD</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEmpty(ListItem.Label2)</visible>
+				</control>
+				<control type="label">
+					<left>80</left>
+					<top>0</top>
+					<width>340</width>
+					<height>66</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFDDDDDD</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>!String.IsEmpty(ListItem.Label2)</visible>
+				</control>
+				<control type="label">
+					<left>430</left>
+					<top>0</top>
+					<width>230</width>
+					<height>66</height>
+					<font>font13</font>
+					<align>right</align>
+					<aligny>center</aligny>
+					<textcolor>FFDDDDDD</textcolor>
+					<label>$INFO[ListItem.Label2]</label>
+				</control>
+			</itemlayout>
+			<focusedlayout height="70" width="680">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>680</width>
+					<height>66</height>
+					<texture colordiffuse="FF12B2E7">white.png</texture>
+					<visible>Control.HasFocus(51)</visible>
+				</control>
+				<control type="image">
+					<description>The cursor while the focus is elsewhere: a lighter row</description>
+					<left>0</left>
+					<top>0</top>
+					<width>680</width>
+					<height>66</height>
+					<texture colordiffuse="FF3C4450">white.png</texture>
+					<visible>!Control.HasFocus(51)</visible>
+				</control>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>680</width>
+					<height>66</height>
+					<texture colordiffuse="5012B2E7">white.png</texture>
+					<visible>ListItem.IsSelected</visible>
+				</control>
+				<control type="image">
+					<description>The cursor while the focus is elsewhere: a strip, over the selection</description>
+					<left>0</left>
+					<top>0</top>
+					<width>6</width>
+					<height>66</height>
+					<texture colordiffuse="FF12B2E7">white.png</texture>
+					<visible>!Control.HasFocus(51)</visible>
+				</control>
+				<control type="image">
+					<left>10</left>
+					<top>8</top>
+					<width>50</width>
+					<height>50</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Art(icon)]</texture>
+				</control>
+				<control type="label">
+					<left>80</left>
+					<top>0</top>
+					<width>580</width>
+					<height>66</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<scroll>true</scroll>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEmpty(ListItem.Label2)</visible>
+				</control>
+				<control type="label">
+					<left>80</left>
+					<top>0</top>
+					<width>340</width>
+					<height>66</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<scroll>true</scroll>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>!String.IsEmpty(ListItem.Label2)</visible>
+				</control>
+				<control type="label">
+					<left>430</left>
+					<top>0</top>
+					<width>230</width>
+					<height>66</height>
+					<font>font13</font>
+					<align>right</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<label>$INFO[ListItem.Label2]</label>
+				</control>
+			</focusedlayout>
+		</control>
+		<control type="scrollbar" id="61">
+			<description>The source list's scroll bar, shown only when the list has more rows than fit</description>
+			<left>720</left>
+			<top>210</top>
+			<width>10</width>
+			<height>580</height>
+			<orientation>vertical</orientation>
+			<showonepage>false</showonepage>
+			<onleft>51</onleft>
+			<onright>34</onright>
+			<texturesliderbackground colordiffuse="FF2E353F">white.png</texturesliderbackground>
+			<texturesliderbar colordiffuse="FF555E6B">white.png</texturesliderbar>
+			<texturesliderbarfocus colordiffuse="FF12B2E7">white.png</texturesliderbarfocus>
+			<textureslidernib></textureslidernib>
+			<textureslidernibfocus></textureslidernibfocus>
+		</control>
+		<control type="button" id="34">
+			<left>750</left>
+			<top>410</top>
+			<width>100</width>
+			<height>100</height>
+			<onleft>51</onleft>
+			<onright>50</onright>
+			<onup>20</onup>
+			<ondown>41</ondown>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label></label>
+		</control>
+		<control type="image">
+			<description>The add button's arrow, toward the album panel</description>
+			<left>765</left>
+			<top>425</top>
+			<width>70</width>
+			<height>70</height>
+			<aspectratio>keep</aspectratio>
+			<texture>arrow_add.png</texture>
+		</control>
+		<control type="label">
+			<left>880</left>
+			<top>100</top>
+			<width>680</width>
+			<height>50</height>
+			<font>font13</font>
+			<aligny>center</aligny>
+			<textcolor>FFCCCCCC</textcolor>
+			<label>$ADDON[script.picturelib 30227]</label>
+		</control>
+		<control type="list" id="50">
+			<left>880</left>
+			<top>160</top>
+			<width>680</width>
+			<height>560</height>
+			<orientation>vertical</orientation>
+			<onleft>34</onleft>
+			<onright>40</onright>
+			<onup>22</onup>
+			<ondown>40</ondown>
+			<pagecontrol>60</pagecontrol>
+			<scrolltime>200</scrolltime>
+			<itemlayout height="70" width="680">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>680</width>
+					<height>66</height>
+					<texture colordiffuse="5012B2E7">white.png</texture>
+					<visible>ListItem.IsSelected</visible>
+				</control>
+				<control type="image">
+					<left>10</left>
+					<top>8</top>
+					<width>50</width>
+					<height>50</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Art(icon)]</texture>
+				</control>
+				<control type="label">
+					<left>80</left>
+					<top>0</top>
+					<width>580</width>
+					<height>66</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFDDDDDD</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEmpty(ListItem.Label2)</visible>
+				</control>
+				<control type="label">
+					<left>80</left>
+					<top>0</top>
+					<width>340</width>
+					<height>66</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFDDDDDD</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>!String.IsEmpty(ListItem.Label2)</visible>
+				</control>
+				<control type="label">
+					<left>430</left>
+					<top>0</top>
+					<width>230</width>
+					<height>66</height>
+					<font>font13</font>
+					<align>right</align>
+					<aligny>center</aligny>
+					<textcolor>FFDDDDDD</textcolor>
+					<label>$INFO[ListItem.Label2]</label>
+				</control>
+			</itemlayout>
+			<focusedlayout height="70" width="680">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>680</width>
+					<height>66</height>
+					<texture colordiffuse="FF12B2E7">white.png</texture>
+					<visible>Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<description>The cursor while the focus is elsewhere: a lighter row</description>
+					<left>0</left>
+					<top>0</top>
+					<width>680</width>
+					<height>66</height>
+					<texture colordiffuse="FF3C4450">white.png</texture>
+					<visible>!Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>680</width>
+					<height>66</height>
+					<texture colordiffuse="5012B2E7">white.png</texture>
+					<visible>ListItem.IsSelected</visible>
+				</control>
+				<control type="image">
+					<description>The cursor while the focus is elsewhere: a strip, over the selection</description>
+					<left>0</left>
+					<top>0</top>
+					<width>6</width>
+					<height>66</height>
+					<texture colordiffuse="FF12B2E7">white.png</texture>
+					<visible>!Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<left>10</left>
+					<top>8</top>
+					<width>50</width>
+					<height>50</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Art(icon)]</texture>
+				</control>
+				<control type="label">
+					<left>80</left>
+					<top>0</top>
+					<width>580</width>
+					<height>66</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<scroll>true</scroll>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEmpty(ListItem.Label2)</visible>
+				</control>
+				<control type="label">
+					<left>80</left>
+					<top>0</top>
+					<width>340</width>
+					<height>66</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<scroll>true</scroll>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>!String.IsEmpty(ListItem.Label2)</visible>
+				</control>
+				<control type="label">
+					<left>430</left>
+					<top>0</top>
+					<width>230</width>
+					<height>66</height>
+					<font>font13</font>
+					<align>right</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<label>$INFO[ListItem.Label2]</label>
+				</control>
+			</focusedlayout>
+		</control>
+		<control type="scrollbar" id="60">
+			<description>The members list's scroll bar, shown only when the list has more rows than fit</description>
+			<left>1560</left>
+			<top>160</top>
+			<width>10</width>
+			<height>560</height>
+			<orientation>vertical</orientation>
+			<showonepage>false</showonepage>
+			<onleft>50</onleft>
+			<onright>40</onright>
+			<texturesliderbackground colordiffuse="FF2E353F">white.png</texturesliderbackground>
+			<texturesliderbar colordiffuse="FF555E6B">white.png</texturesliderbar>
+			<texturesliderbarfocus colordiffuse="FF12B2E7">white.png</texturesliderbarfocus>
+			<textureslidernib></textureslidernib>
+			<textureslidernibfocus></textureslidernibfocus>
+		</control>
+		<control type="button" id="40">
+			<left>1300</left>
+			<top>730</top>
+			<width>260</width>
+			<height>60</height>
+			<onleft>34</onleft>
+			<onup>50</onup>
+			<ondown>42</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$ADDON[script.picturelib 30208]</label>
+		</control>
+		<control type="button" id="41">
+			<left>1020</left>
+			<top>820</top>
+			<width>260</width>
+			<height>60</height>
+			<onleft>51</onleft>
+			<onright>42</onright>
+			<onup>50</onup>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$ADDON[script.picturelib 30346]</label>
+		</control>
+		<control type="button" id="42">
+			<left>1300</left>
+			<top>820</top>
+			<width>260</width>
+			<height>60</height>
+			<onleft>41</onleft>
+			<onup>40</onup>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$ADDON[script.picturelib 30002]</label>
+		</control>
+	</controls>
+</window>

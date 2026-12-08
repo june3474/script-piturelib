@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	The date input window (task T238, album-manager-ui.md §4 "날짜 입력 창"), opened by a date
+	condition's value button in the smart album manager. Kodi's own date input (INPUT_DATE) is fixed
+	to day/month/year with "/", so the add-on draws its own, in the order and with the separators of
+	Kodi's regional short date format. From the top: the title (the field's name and the format,
+	"Date taken (YYYY-MM-DD)", set by the Python), the date line on a darker box (set by the Python,
+	the active block in the accent colour with [COLOR] tags), the digit buttons 3 x 4 (1 2 3 / 4 5 6 /
+	7 8 9 / previous 0 next), then Backspace, OK and Cancel.
+	Control IDs: ui/common.py DATE_* (the digits are DATE_DIGIT + 0 to + 9).
+	The focus starts on OK (defaultcontrol always): Kodi's keyboard Enter is Select, which presses the
+	focused button, so a keyboard user types digits and confirms with Enter. The arrows move within the
+	5 x 3 grid of buttons and stop at its edges (a move to the button itself): no wrap, no way out.
+	A digit label is written $NUMBER[n]: Kodi takes a bare number for one of its own strings
+	(CGUIControlFactory::GetInfoLabelFromElement, Kodi 20.5 and 21.3).
+	Looks like script-picturelib-poster.xml: the screen behind is dimmed, and a dark panel with a
+	lighter border, centred on the screen, holds a title bar and the rest. Text in font13 (Kodi's
+	fallback font). Only the add-on's own white.png in ../media, tinted with colordiffuse.
+-->
+<window>
+	<defaultcontrol always="true">41</defaultcontrol>
+	<coordinates>
+		<left>600</left>
+		<top>180</top>
+	</coordinates>
+	<controls>
+		<control type="image">
+			<description>Dims the whole screen behind the window</description>
+			<left>-600</left>
+			<top>-180</top>
+			<width>1920</width>
+			<height>1080</height>
+			<texture colordiffuse="B0000000">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Border</description>
+			<left>0</left>
+			<top>0</top>
+			<width>720</width>
+			<height>720</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Panel</description>
+			<left>2</left>
+			<top>2</top>
+			<width>716</width>
+			<height>716</height>
+			<texture colordiffuse="FF1B1F24">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Title bar</description>
+			<left>2</left>
+			<top>2</top>
+			<width>716</width>
+			<height>63</height>
+			<texture colordiffuse="FF2A313B">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Title bar separator</description>
+			<left>2</left>
+			<top>65</top>
+			<width>716</width>
+			<height>2</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="label" id="20">
+			<description>Title: the field's name and the format, set by the Python</description>
+			<left>40</left>
+			<top>9</top>
+			<width>640</width>
+			<height>50</height>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFFFFFFF</textcolor>
+			<label></label>
+		</control>
+		<control type="image">
+			<description>Date box</description>
+			<left>40</left>
+			<top>85</top>
+			<width>640</width>
+			<height>90</height>
+			<texture colordiffuse="FF232830">white.png</texture>
+		</control>
+		<control type="label" id="21">
+			<description>The date, its active block in the accent colour, set by the Python</description>
+			<left>50</left>
+			<top>95</top>
+			<width>620</width>
+			<height>70</height>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFFFFFFF</textcolor>
+			<label></label>
+		</control>
+		<control type="button" id="101">
+			<description>Digit 1</description>
+			<left>40</left>
+			<top>195</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>101</onleft>
+			<onright>102</onright>
+			<onup>101</onup>
+			<ondown>104</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$NUMBER[1]</label>
+		</control>
+		<control type="button" id="102">
+			<description>Digit 2</description>
+			<left>260</left>
+			<top>195</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>101</onleft>
+			<onright>103</onright>
+			<onup>102</onup>
+			<ondown>105</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$NUMBER[2]</label>
+		</control>
+		<control type="button" id="103">
+			<description>Digit 3</description>
+			<left>480</left>
+			<top>195</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>102</onleft>
+			<onright>103</onright>
+			<onup>103</onup>
+			<ondown>106</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$NUMBER[3]</label>
+		</control>
+		<control type="button" id="104">
+			<description>Digit 4</description>
+			<left>40</left>
+			<top>290</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>104</onleft>
+			<onright>105</onright>
+			<onup>101</onup>
+			<ondown>107</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$NUMBER[4]</label>
+		</control>
+		<control type="button" id="105">
+			<description>Digit 5</description>
+			<left>260</left>
+			<top>290</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>104</onleft>
+			<onright>106</onright>
+			<onup>102</onup>
+			<ondown>108</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$NUMBER[5]</label>
+		</control>
+		<control type="button" id="106">
+			<description>Digit 6</description>
+			<left>480</left>
+			<top>290</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>105</onleft>
+			<onright>106</onright>
+			<onup>103</onup>
+			<ondown>109</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$NUMBER[6]</label>
+		</control>
+		<control type="button" id="107">
+			<description>Digit 7</description>
+			<left>40</left>
+			<top>385</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>107</onleft>
+			<onright>108</onright>
+			<onup>104</onup>
+			<ondown>110</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$NUMBER[7]</label>
+		</control>
+		<control type="button" id="108">
+			<description>Digit 8</description>
+			<left>260</left>
+			<top>385</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>107</onleft>
+			<onright>109</onright>
+			<onup>105</onup>
+			<ondown>100</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$NUMBER[8]</label>
+		</control>
+		<control type="button" id="109">
+			<description>Digit 9</description>
+			<left>480</left>
+			<top>385</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>108</onleft>
+			<onright>109</onright>
+			<onup>106</onup>
+			<ondown>111</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$NUMBER[9]</label>
+		</control>
+		<control type="button" id="110">
+			<description>Previous block</description>
+			<left>40</left>
+			<top>480</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>110</onleft>
+			<onright>100</onright>
+			<onup>107</onup>
+			<ondown>40</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>&lt;</label>
+		</control>
+		<control type="button" id="100">
+			<description>Digit 0</description>
+			<left>260</left>
+			<top>480</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>110</onleft>
+			<onright>111</onright>
+			<onup>108</onup>
+			<ondown>41</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$NUMBER[0]</label>
+		</control>
+		<control type="button" id="111">
+			<description>Next block</description>
+			<left>480</left>
+			<top>480</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>100</onleft>
+			<onright>111</onright>
+			<onup>109</onup>
+			<ondown>42</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>&gt;</label>
+		</control>
+		<control type="button" id="40">
+			<description>Backspace: deletes the last digit typed, else goes to the previous block</description>
+			<left>40</left>
+			<top>590</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>40</onleft>
+			<onright>41</onright>
+			<onup>110</onup>
+			<ondown>40</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$ADDON[script.picturelib 30364]</label>
+		</control>
+		<control type="button" id="41">
+			<description>OK: gives the date</description>
+			<left>260</left>
+			<top>590</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>40</onleft>
+			<onright>42</onright>
+			<onup>100</onup>
+			<ondown>41</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$ADDON[script.picturelib 30001]</label>
+		</control>
+		<control type="button" id="42">
+			<description>Cancel: closes without a date</description>
+			<left>480</left>
+			<top>590</top>
+			<width>200</width>
+			<height>80</height>
+			<onleft>41</onleft>
+			<onright>42</onright>
+			<onup>111</onup>
+			<ondown>42</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$ADDON[script.picturelib 30002]</label>
+		</control>
+	</controls>
+</window>

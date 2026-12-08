@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	The excluded paths picker (task T192), opened by the setting "Manage excluded paths": a list of
+	the exclusion paths (a folder with a trailing "/"), and on the right a column with OK and, under
+	it, Cancel. Enter, Space and 0 select or deselect the path on the cursor's row; OK includes the
+	selected paths again. Control IDs: ui/common.py EXCLUSIONS_*. Kodi's own multiselect dialog
+	toggles with Enter only, and a script cannot add keys or a hint to a skin's dialog, so the add-on
+	draws its own.
+	Looks like script-picturelib-poster.xml: the screen behind is dimmed, and a dark panel with a
+	lighter border, centred on the screen, holds a title bar (the heading), the list (on a lighter
+	shade) and the right column. Text in font13 (Kodi's fallback font), the hint in font12, one size
+	smaller (a skin without font12 shows font13 there). Only the add-on's own images in ../media:
+	white.png tinted with colordiffuse, and the white bulb.png.
+	A row shows the path on one line: cut where the row ends, and on the cursor's row scrolled, as in
+	the standard album manager's lists. A selected row is tinted as in the album list; the cursor row
+	shows while the focus is on a button (a lighter row with an accent strip).
+	Below the list, outside it so it never scrolls, a hint says which keys select paths, after a
+	lightbulb icon (white, tinted the hint's colour), as under the album list.
+	The scroll bar beside the list (pagecontrol) shows where the rows are; with showonepage false Kodi
+	hides it while every row fits (GUIScrollBarControl::IsVisible, Kodi 20.5 and 21.3). No move leads
+	to it: only the mouse drags it.
+-->
+<window>
+	<defaultcontrol always="true">50</defaultcontrol>
+	<coordinates>
+		<left>260</left>
+		<top>150</top>
+	</coordinates>
+	<controls>
+		<control type="image">
+			<description>Dims the whole screen behind the window</description>
+			<left>-260</left>
+			<top>-150</top>
+			<width>1920</width>
+			<height>1080</height>
+			<texture colordiffuse="B0000000">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Border</description>
+			<left>0</left>
+			<top>0</top>
+			<width>1400</width>
+			<height>780</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Panel</description>
+			<left>2</left>
+			<top>2</top>
+			<width>1396</width>
+			<height>776</height>
+			<texture colordiffuse="FF1B1F24">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Title bar</description>
+			<left>2</left>
+			<top>2</top>
+			<width>1396</width>
+			<height>63</height>
+			<texture colordiffuse="FF2A313B">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Title bar separator</description>
+			<left>2</left>
+			<top>65</top>
+			<width>1396</width>
+			<height>2</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>List background, under the list, its scroll bar and the hint</description>
+			<left>30</left>
+			<top>75</top>
+			<width>1080</width>
+			<height>675</height>
+			<texture colordiffuse="FF232830">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Separator between the list and the right column</description>
+			<left>1114</left>
+			<top>75</top>
+			<width>2</width>
+			<height>675</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Separator between the list and the hint</description>
+			<left>30</left>
+			<top>686</top>
+			<width>1080</width>
+			<height>2</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>A lightbulb before the hint, in the hint's colour</description>
+			<left>40</left>
+			<top>700</top>
+			<width>32</width>
+			<height>32</height>
+			<aspectratio>keep</aspectratio>
+			<texture colordiffuse="FF9AA3AE">bulb.png</texture>
+		</control>
+		<control type="label">
+			<description>The heading</description>
+			<left>40</left>
+			<top>9</top>
+			<width>1320</width>
+			<height>50</height>
+			<font>font13</font>
+			<aligny>center</aligny>
+			<textcolor>FFFFFFFF</textcolor>
+			<label>$ADDON[script.picturelib 30125]</label>
+		</control>
+		<control type="label">
+			<description>The hint: which keys select paths</description>
+			<left>82</left>
+			<top>692</top>
+			<width>1018</width>
+			<height>48</height>
+			<font>font12</font>
+			<aligny>center</aligny>
+			<textcolor>FF9AA3AE</textcolor>
+			<label>$ADDON[script.picturelib 30137]</label>
+		</control>
+		<control type="list" id="50">
+			<left>40</left>
+			<top>80</top>
+			<width>1040</width>
+			<height>600</height>
+			<orientation>vertical</orientation>
+			<onleft>41</onleft>
+			<onright>41</onright>
+			<pagecontrol>60</pagecontrol>
+			<scrolltime>200</scrolltime>
+			<itemlayout height="60" width="1040">
+				<control type="image">
+					<description>A selected row's tint</description>
+					<left>0</left>
+					<top>0</top>
+					<width>1040</width>
+					<height>56</height>
+					<texture colordiffuse="5012B2E7">white.png</texture>
+					<visible>ListItem.IsSelected</visible>
+				</control>
+				<control type="label">
+					<left>20</left>
+					<top>0</top>
+					<width>1000</width>
+					<height>56</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFDDDDDD</textcolor>
+					<selectedcolor>FF12B2E7</selectedcolor>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+			</itemlayout>
+			<focusedlayout height="60" width="1040">
+				<control type="image">
+					<description>The cursor while the list has the focus</description>
+					<left>0</left>
+					<top>0</top>
+					<width>1040</width>
+					<height>56</height>
+					<texture colordiffuse="FF12B2E7">white.png</texture>
+					<visible>Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<description>The cursor while a button has the focus: a lighter row</description>
+					<left>0</left>
+					<top>0</top>
+					<width>1040</width>
+					<height>56</height>
+					<texture colordiffuse="FF3C4450">white.png</texture>
+					<visible>!Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<description>A selected row's tint</description>
+					<left>0</left>
+					<top>0</top>
+					<width>1040</width>
+					<height>56</height>
+					<texture colordiffuse="5012B2E7">white.png</texture>
+					<visible>ListItem.IsSelected</visible>
+				</control>
+				<control type="image">
+					<description>The cursor while a button has the focus: a strip, over the selection</description>
+					<left>0</left>
+					<top>0</top>
+					<width>6</width>
+					<height>56</height>
+					<texture colordiffuse="FF12B2E7">white.png</texture>
+					<visible>!Control.HasFocus(50)</visible>
+				</control>
+				<control type="label">
+					<left>20</left>
+					<top>0</top>
+					<width>1000</width>
+					<height>56</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<scroll>true</scroll>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+			</focusedlayout>
+		</control>
+		<control type="scrollbar" id="60">
+			<description>The list's scroll bar, shown only when the list has more rows than fit</description>
+			<left>1088</left>
+			<top>80</top>
+			<width>12</width>
+			<height>600</height>
+			<orientation>vertical</orientation>
+			<showonepage>false</showonepage>
+			<onleft>50</onleft>
+			<onright>41</onright>
+			<texturesliderbackground colordiffuse="FF2E353F">white.png</texturesliderbackground>
+			<texturesliderbar colordiffuse="FF555E6B">white.png</texturesliderbar>
+			<texturesliderbarfocus colordiffuse="FF12B2E7">white.png</texturesliderbarfocus>
+			<textureslidernib />
+			<textureslidernibfocus />
+		</control>
+		<control type="button" id="41">
+			<left>1130</left>
+			<top>80</top>
+			<width>230</width>
+			<height>60</height>
+			<onleft>50</onleft>
+			<onright>50</onright>
+			<ondown>42</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$ADDON[script.picturelib 30001]</label>
+		</control>
+		<control type="button" id="42">
+			<left>1130</left>
+			<top>150</top>
+			<width>230</width>
+			<height>60</height>
+			<onleft>50</onleft>
+			<onright>50</onright>
+			<onup>41</onup>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$ADDON[script.picturelib 30002]</label>
+		</control>
+	</controls>
+</window>

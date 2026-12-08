@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Settings from PRD §7.14. Kodi behaviour relied on (Kodi 20.5 source):
+  - Action buttons use <close>true</close>: CAddonSettings::OnSettingAction then saves the settings
+    and closes the dialog before running <data>, so an action reads values the user just changed.
+  - Option labels are string IDs: CSettingInt::Deserialize reads a numeric label as a string ID,
+    so label="50" would show core string 50, not the text "50".
+  Layout (Kodi 21.3 source):
+  - A group shows a label row only when label > 0; <control type="title"> with separatorposition
+    bottom draws the separator under that label.
+  - Sub-options have no parent attribute: CGUIDialogSettingsBase::AddSetting would prefix a bare
+    "- " without indent. Their label strings start with "  - " (two spaces, hyphen, space) instead.
+  - The addon settings register no label control, so a heading row is an action without <data>;
+    it stores nothing. It stays enabled so it is drawn in the normal text colour, not grey;
+    CAddonSettings::OnSettingAction returns at once on empty action data, so OK does nothing.
+  - The dialog shows the help of the focused category or setting under the list
+    (CGUIDialogSettingsBase); help is a string ID, read with QueryIntAttribute. Help ID = label ID + 50.
+-->
+<settings version="1">
+  <section id="script.picturelib">
+    <category id="library" label="30600" help="30650">
+      <group id="1" label="30623">
+        <control type="title">
+          <separatorposition>bottom</separatorposition>
+        </control>
+        <setting id="autoupdate" type="boolean" label="30603" help="30653">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="autoupdate_confirm_delete" type="boolean" label="30604" help="30654">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="scan_exclude_videos" type="boolean" label="30605" help="30655">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="exclude_heading" type="action" label="30606" help="30656">
+          <level>0</level>
+          <control type="button" format="action"/>
+        </setting>
+        <setting id="exclude_case_sensitive" type="boolean" label="30629" help="30679">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="exclude_file_globs" type="string" label="30625" help="30675">
+          <level>0</level>
+          <default>folder.jpg</default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <control type="edit" format="string"/>
+        </setting>
+        <setting id="exclude_path_globs" type="string" label="30626" help="30676">
+          <level>0</level>
+          <default/>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <control type="edit" format="string"/>
+        </setting>
+        <setting id="location_enabled" type="boolean" label="30608" help="30658">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="location_geocode" type="boolean" label="30609" help="30659">
+          <level>0</level>
+          <default>true</default>
+          <dependencies>
+            <dependency type="enable" setting="location_enabled" operator="is">true</dependency>
+          </dependencies>
+          <control type="toggle"/>
+        </setting>
+        <setting id="count_heading" type="action" label="30615" help="30665">
+          <level>0</level>
+          <control type="button" format="action"/>
+        </setting>
+        <setting id="recent_album_count" type="integer" label="30627" help="30677">
+          <level>0</level>
+          <default>100</default>
+          <constraints>
+            <options>
+              <option label="30619">50</option>
+              <option label="30620">100</option>
+              <option label="30621">200</option>
+              <option label="30622">500</option>
+            </options>
+          </constraints>
+          <control type="spinner" format="string"/>
+        </setting>
+        <setting id="random_album_count" type="integer" label="30628" help="30678">
+          <level>0</level>
+          <default>100</default>
+          <constraints>
+            <options>
+              <option label="30619">50</option>
+              <option label="30620">100</option>
+              <option label="30621">200</option>
+              <option label="30622">500</option>
+            </options>
+          </constraints>
+          <control type="spinner" format="string"/>
+        </setting>
+      </group>
+      <group id="2" label="30624">
+        <control type="title">
+          <separatorposition>bottom</separatorposition>
+        </control>
+        <setting id="action_manage_exclusions" type="action" label="30607" help="30657">
+          <level>0</level>
+          <data>RunScript(script.picturelib,action=manage_exclusions)</data>
+          <control type="button" format="action">
+            <close>true</close>
+          </control>
+        </setting>
+        <setting id="action_clean" type="action" label="30611" help="30661">
+          <level>0</level>
+          <data>RunScript(script.picturelib,action=clean)</data>
+          <control type="button" format="action">
+            <close>true</close>
+          </control>
+        </setting>
+        <setting id="action_export" type="action" label="30612" help="30662">
+          <level>0</level>
+          <data>RunScript(script.picturelib,action=export)</data>
+          <control type="button" format="action">
+            <close>true</close>
+          </control>
+        </setting>
+        <setting id="action_import" type="action" label="30613" help="30663">
+          <level>0</level>
+          <data>RunScript(script.picturelib,action=import)</data>
+          <control type="button" format="action">
+            <close>true</close>
+          </control>
+        </setting>
+      </group>
+    </category>
+    <category id="album" label="30601" help="30651">
+      <group id="1" label="30623">
+        <control type="title">
+          <separatorposition>bottom</separatorposition>
+        </control>
+        <setting id="delete_empty_albums" type="boolean" label="30610" help="30660">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+      </group>
+      <group id="2" label="30624">
+        <control type="title">
+          <separatorposition>bottom</separatorposition>
+        </control>
+        <setting id="action_albums" type="action" label="30614" help="30664">
+          <level>0</level>
+          <data>RunScript(script.picturelib,action=albums)</data>
+          <control type="button" format="action">
+            <close>true</close>
+          </control>
+        </setting>
+      </group>
+    </category>
+    <category id="tools" label="30602" help="30652">
+      <group id="1" label="30623">
+        <control type="title">
+          <separatorposition>bottom</separatorposition>
+        </control>
+        <setting id="menu_slideshow" type="boolean" label="30616" help="30666">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="slideshow_exclude_videos" type="boolean" label="30618" help="30668">
+          <level>0</level>
+          <default>true</default>
+          <dependencies>
+            <dependency type="enable" setting="menu_slideshow" operator="is">true</dependency>
+          </dependencies>
+          <control type="toggle"/>
+        </setting>
+      </group>
+    </category>
+  </section>
+</settings>

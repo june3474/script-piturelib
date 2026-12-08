@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	The poster picker (task T182), opened by OK on the standard album manager's poster: a list of
+	the choices (each row its label only: "Auto (first picture)" or a file name), and on the right
+	a column with the Cancel button at its top and, at its bottom, a preview of the picture the
+	list's cursor is on, its frame's bottom edge level with the list's bottom edge (task T185).
+	Control IDs: ui/common.py POSTER_*. Kodi's own select dialog has no room for a preview, and a
+	script cannot add controls to a skin's dialog, so the add-on draws its own.
+	Looks like script-picturelib-albums.xml: the screen behind is dimmed, and a dark panel with a
+	lighter border, centred on the screen, holds a title bar, the list (on a lighter shade) and the
+	right column. Text in font13 (Kodi's fallback font). Only the add-on's own white.png in ../media,
+	tinted with colordiffuse. The cursor row shows while the focus is on Cancel (a lighter row with an
+	accent strip), as in the album list.
+	The preview needs no Python per cursor move: its texture is the cursor item's thumb art
+	(Container(50).ListItem.Art(thumb)), which the Python sets on every item, as the picture's path
+	without credentials or, for "Auto (first picture)", the add-on's poster_auto.png. It loads in the
+	background (a picture on a share may be slow); one that cannot be loaded shows DefaultPicture.png,
+	a bare name the user's skin provides.
+	The scroll bar beside the list (pagecontrol) shows where the rows are; with showonepage false Kodi
+	hides it while every row fits (GUIScrollBarControl::IsVisible, Kodi 20.5 and 21.3). No move leads
+	to it: only the mouse drags it.
+-->
+<window>
+	<defaultcontrol always="true">50</defaultcontrol>
+	<coordinates>
+		<left>360</left>
+		<top>180</top>
+	</coordinates>
+	<controls>
+		<control type="image">
+			<description>Dims the whole screen behind the window</description>
+			<left>-360</left>
+			<top>-180</top>
+			<width>1920</width>
+			<height>1080</height>
+			<texture colordiffuse="B0000000">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Border</description>
+			<left>0</left>
+			<top>0</top>
+			<width>1200</width>
+			<height>720</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Panel</description>
+			<left>2</left>
+			<top>2</top>
+			<width>1196</width>
+			<height>716</height>
+			<texture colordiffuse="FF1B1F24">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Title bar</description>
+			<left>2</left>
+			<top>2</top>
+			<width>1196</width>
+			<height>63</height>
+			<texture colordiffuse="FF2A313B">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Title bar separator</description>
+			<left>2</left>
+			<top>65</top>
+			<width>1196</width>
+			<height>2</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>List background, under the list and its scroll bar</description>
+			<left>30</left>
+			<top>75</top>
+			<width>880</width>
+			<height>610</height>
+			<texture colordiffuse="FF232830">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Separator between the list and the right column</description>
+			<left>914</left>
+			<top>75</top>
+			<width>2</width>
+			<height>610</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="label">
+			<left>40</left>
+			<top>9</top>
+			<width>1120</width>
+			<height>50</height>
+			<font>font13</font>
+			<aligny>center</aligny>
+			<textcolor>FFFFFFFF</textcolor>
+			<label>$ADDON[script.picturelib 30226]</label>
+		</control>
+		<control type="list" id="50">
+			<left>40</left>
+			<top>80</top>
+			<width>840</width>
+			<height>600</height>
+			<orientation>vertical</orientation>
+			<onleft>42</onleft>
+			<onright>42</onright>
+			<pagecontrol>60</pagecontrol>
+			<scrolltime>200</scrolltime>
+			<itemlayout height="60" width="840">
+				<control type="label">
+					<left>20</left>
+					<top>0</top>
+					<width>800</width>
+					<height>56</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFDDDDDD</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+			</itemlayout>
+			<focusedlayout height="60" width="840">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>840</width>
+					<height>56</height>
+					<texture colordiffuse="FF12B2E7">white.png</texture>
+					<visible>Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<description>The cursor while Cancel has the focus: a lighter row</description>
+					<left>0</left>
+					<top>0</top>
+					<width>840</width>
+					<height>56</height>
+					<texture colordiffuse="FF3C4450">white.png</texture>
+					<visible>!Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<description>The cursor while Cancel has the focus: a strip at its left edge</description>
+					<left>0</left>
+					<top>0</top>
+					<width>6</width>
+					<height>56</height>
+					<texture colordiffuse="FF12B2E7">white.png</texture>
+					<visible>!Control.HasFocus(50)</visible>
+				</control>
+				<control type="label">
+					<left>20</left>
+					<top>0</top>
+					<width>800</width>
+					<height>56</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<scroll>true</scroll>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+			</focusedlayout>
+		</control>
+		<control type="scrollbar" id="60">
+			<left>888</left>
+			<top>80</top>
+			<width>12</width>
+			<height>600</height>
+			<orientation>vertical</orientation>
+			<showonepage>false</showonepage>
+			<onleft>50</onleft>
+			<onright>42</onright>
+			<texturesliderbackground colordiffuse="FF2E353F">white.png</texturesliderbackground>
+			<texturesliderbar colordiffuse="FF555E6B">white.png</texturesliderbar>
+			<texturesliderbarfocus colordiffuse="FF12B2E7">white.png</texturesliderbarfocus>
+			<textureslidernib />
+			<textureslidernibfocus />
+		</control>
+		<control type="button" id="42">
+			<left>930</left>
+			<top>80</top>
+			<width>230</width>
+			<height>60</height>
+			<onleft>50</onleft>
+			<onright>50</onright>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$ADDON[script.picturelib 30002]</label>
+		</control>
+		<control type="image">
+			<description>Preview frame</description>
+			<left>930</left>
+			<top>450</top>
+			<width>230</width>
+			<height>230</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Preview background</description>
+			<left>932</left>
+			<top>452</top>
+			<width>226</width>
+			<height>226</height>
+			<texture colordiffuse="FF232830">white.png</texture>
+		</control>
+		<control type="image" id="21">
+			<description>Preview of the picture the list's cursor is on</description>
+			<left>940</left>
+			<top>460</top>
+			<width>210</width>
+			<height>210</height>
+			<aspectratio>keep</aspectratio>
+			<texture background="true" fallback="DefaultPicture.png">$INFO[Container(50).ListItem.Art(thumb)]</texture>
+		</control>
+	</controls>
+</window>

@@ -1,0 +1,1396 @@
+# Kodi Media Center language file
+# Addon Name: PictureLib
+# Addon id: script.picturelib
+# Addon Provider: dks
+msgid ""
+msgstr ""
+"Project-Id-Version: PictureLib\n"
+"PO-Revision-Date: 2026-11-10 00:00+0900\n"
+"Last-Translator: dks\n"
+"Language-Team: English (United Kingdom)\n"
+"Language: en_GB\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# Common (30000-30099)
+
+msgctxt "#30000"
+msgid "PictureLib"
+msgstr ""
+
+msgctxt "#30001"
+msgid "OK"
+msgstr ""
+
+msgctxt "#30002"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "#30003"
+msgid "Error"
+msgstr ""
+
+#. Title of the window shown while a write task waits for another one to finish
+msgctxt "#30004"
+msgid "Waiting"
+msgstr ""
+
+msgctxt "#30005"
+msgid "Another library task is running. This task starts when it finishes."
+msgstr ""
+
+#. FR-052: {job} is the failed task, {reason} why it failed, {action} what the user can do
+msgctxt "#30006"
+msgid "{job} failed: {reason}. {action}"
+msgstr ""
+
+#. Shown for what a later version adds: a script action not in the table yet, smart albums (US5)
+msgctxt "#30007"
+msgid "Coming soon."
+msgstr ""
+
+#. FR-052 {action} of a failed write task (#30006)
+msgctxt "#30008"
+msgid "Try again."
+msgstr ""
+
+#. Notices when the library cannot be opened (PRD §7.1, FR-052)
+msgctxt "#30009"
+msgid "Library is from a newer PictureLib. Update the add-on."
+msgstr ""
+
+msgctxt "#30010"
+msgid "Kodi's SQLite is older than 3.31. Update Kodi."
+msgstr ""
+
+msgctxt "#30011"
+msgid "Library is in use. Try again later."
+msgstr ""
+
+msgctxt "#30012"
+msgid "Library backup failed. Check free space and try again."
+msgstr ""
+
+msgctxt "#30013"
+msgid "Library database is damaged. Check the log."
+msgstr ""
+
+# Library (30100-30199)
+
+#. Write task label of a scan, also used in its failure message (#30006)
+msgctxt "#30100"
+msgid "Scan"
+msgstr ""
+
+#. Scan progress, first stage: list the folders and find the pictures to process (research R15)
+msgctxt "#30101"
+msgid "Checking folders"
+msgstr ""
+
+#. Scan progress, second stage: add, update or skip each picture found
+msgctxt "#30102"
+msgid "Processing"
+msgstr ""
+
+#. Shown when a scan starts; {patterns} are the invalid glob patterns, separated by " | "
+msgctxt "#30105"
+msgid "Invalid exclusion patterns ignored: {patterns}"
+msgstr ""
+
+#. {sources} are plugin://, upnp://, addons:// or *db:// Source paths, separated by ", "
+msgctxt "#30106"
+msgid "Sources on virtual paths are not scanned: {sources}"
+msgstr ""
+
+#. Context menu item that opens the PictureLib choices for the focused folder or picture
+msgctxt "#30107"
+msgid "PictureLib…"
+msgstr ""
+
+#. Write task label and context menu choice: register the one picture the menu was opened on
+msgctxt "#30108"
+msgid "Add to PictureLib"
+msgstr ""
+
+#. Write task label and context menu choice: remove the picture or the folder's pictures from the library (never the files)
+msgctxt "#30109"
+msgid "Remove from PictureLib"
+msgstr ""
+
+#. Context menu choice on a Source or folder: scan it and every folder below it
+msgctxt "#30110"
+msgid "Scan recursively"
+msgstr ""
+
+#. {name} is the last part of a path that is in no picture source
+msgctxt "#30111"
+msgid "Not in a picture source: {name}"
+msgstr ""
+
+#. Results of "Add to PictureLib"; {name} is the file name
+msgctxt "#30112"
+msgid "Added to PictureLib: {name}"
+msgstr ""
+
+msgctxt "#30113"
+msgid "Updated in PictureLib: {name}"
+msgstr ""
+
+msgctxt "#30114"
+msgid "Already in PictureLib: {name}"
+msgstr ""
+
+#. The glob patterns or the excluded paths (PRD §7.3.3) keep the file out
+msgctxt "#30115"
+msgid "Excluded from scanning, not added: {name}"
+msgstr ""
+
+msgctxt "#30116"
+msgid "Could not read, not added: {name}"
+msgstr ""
+
+#. Remove on a folder with no registered picture; {name} is the folder name
+msgctxt "#30117"
+msgid "Nothing in PictureLib to remove: {name}"
+msgstr ""
+
+#. Removal confirmation (PRD §7.3.2); {summary} is the deletion summary, #30119-#30121 on separate lines
+msgctxt "#30118"
+msgid "Remove from PictureLib? The original files are not changed.[CR]{summary}"
+msgstr ""
+
+#. Deletion summary lines (PRD §7.4.2); {count} is the number of records (a file below several
+#. Sources has one record per Source); {albums} are album names separated by ", "
+msgctxt "#30119"
+msgid "To remove: {count} records"
+msgstr ""
+
+msgctxt "#30120"
+msgid "Albums losing members: {albums}"
+msgstr ""
+
+msgctxt "#30121"
+msgid "Albums to be deleted: {albums}"
+msgstr ""
+
+#. Buttons of the removal confirmation (#30118); #30123 also adds the path to the excluded paths
+msgctxt "#30122"
+msgid "Remove"
+msgstr ""
+
+msgctxt "#30123"
+msgid "Remove, never add again"
+msgstr ""
+
+#. Result of a removal; {count} is the number of records removed
+msgctxt "#30124"
+msgid "Removed from PictureLib: {count} records"
+msgstr ""
+
+#. Heading of the setting "Manage excluded paths" (#30607): the paths picked here are excluded no more
+msgctxt "#30125"
+msgid "Select excluded paths to include again"
+msgstr ""
+
+msgctxt "#30126"
+msgid "No excluded paths."
+msgstr ""
+
+#. {count} is the number of paths released; the next scan adds their pictures again
+msgctxt "#30127"
+msgid "No longer excluded: {count}. Scan to add them."
+msgstr ""
+
+#. Entry point folders of plugin://script.picturelib/v1/ (external lookup contract §2)
+msgctxt "#30128"
+msgid "Folders"
+msgstr ""
+
+msgctxt "#30129"
+msgid "Last folders"
+msgstr ""
+
+msgctxt "#30130"
+msgid "Dates"
+msgstr ""
+
+msgctxt "#30131"
+msgid "Places"
+msgstr ""
+
+#. Shown as the first line of the scan's progress dialog when a target belongs to a network Source
+#. (a URL-shaped path such as smb://, spec FR-057), at most once per Kodi session
+msgctxt "#30134"
+msgid "Scanning a network source can take a long time."
+msgstr ""
+
+#. Shown with the first list of plugin://script.picturelib/v1/ opened in a media window while a
+#. network Source has pictures in the library (spec FR-057); at most once per Kodi session
+msgctxt "#30135"
+msgid "Lists with pictures from a network source can take a long time to open."
+msgstr ""
+
+#. Unit of the scan progress count, shown in place of the bare count: {count} is "1,234" or
+#. "1,234 / 2,900" (files found or processed, videos included)
+msgctxt "#30136"
+msgid "{count} files"
+msgstr ""
+
+#. Hint under the list of the excluded paths picker (T192), after a lightbulb: Enter, Space and 0
+#. toggle the selection of the path on the cursor's row (#30242 is the album list's hint)
+msgctxt "#30137"
+msgid "Press Enter, Space or 0 to select or deselect paths."
+msgstr ""
+
+# Albums (30200-30299)
+
+#. Names of the system albums (PRD §7.6), in the order of the album list
+msgctxt "#30200"
+msgid "All pictures"
+msgstr ""
+
+msgctxt "#30201"
+msgid "All video clips"
+msgstr ""
+
+msgctxt "#30202"
+msgid "All pictures and video clips"
+msgstr ""
+
+msgctxt "#30203"
+msgid "Recently added pictures"
+msgstr ""
+
+msgctxt "#30204"
+msgid "Random pictures"
+msgstr ""
+
+#. Entry point folder of plugin://script.picturelib/v1/ listing the albums
+msgctxt "#30205"
+msgid "Albums"
+msgstr ""
+
+#. Buttons of the album list window (album-manager-ui.md §2)
+msgctxt "#30206"
+msgid "New"
+msgstr ""
+
+msgctxt "#30207"
+msgid "Edit"
+msgstr ""
+
+#. Album list button, also the write task label of an album deletion (#30006)
+msgctxt "#30208"
+msgid "Delete"
+msgstr ""
+
+msgctxt "#30209"
+msgid "Close"
+msgstr ""
+
+#. Heading of the choice "New" (#30206) opens: the type of the album to create
+msgctxt "#30210"
+msgid "Album type"
+msgstr ""
+
+msgctxt "#30211"
+msgid "Standard album"
+msgstr ""
+
+msgctxt "#30212"
+msgid "Smart album"
+msgstr ""
+
+#. Context menu entry of the album lists: select the item, or deselect it (research R14)
+msgctxt "#30213"
+msgid "Select/Deselect"
+msgstr ""
+
+#. Edit (#30207) or Delete (#30208) on system albums only (spec FR-037)
+msgctxt "#30214"
+msgid "System albums cannot be edited."
+msgstr ""
+
+msgctxt "#30215"
+msgid "System albums cannot be deleted."
+msgstr ""
+
+#. Album deletion confirmation (PRD §8); {summary} is #30121 with the albums to delete, then #30120
+#. with the other albums that lose members or conditions, on separate lines
+msgctxt "#30216"
+msgid "Delete the selected albums? Pictures and files are not changed.[CR]{summary}"
+msgstr ""
+
+#. #30216 when system albums are selected too; {summary} as in #30216, without the system albums
+msgctxt "#30217"
+msgid "System albums cannot be deleted. Delete only the others?[CR]{summary}"
+msgstr ""
+
+#. Opening an album whose result count is 0 (PRD §7.11.1)
+msgctxt "#30218"
+msgid "No pictures to show. The album may be empty, or its source may be unreachable."
+msgstr ""
+
+#. Cancel or back in an album manager after a change (album-manager-ui.md §1)
+msgctxt "#30219"
+msgid "Discard your changes?"
+msgstr ""
+
+#. Album manager save result; #30221 when members pointing at pictures, folders or albums deleted
+#. during the edit were left out (spec FR-054); {count} is how many
+msgctxt "#30220"
+msgid "Album saved."
+msgstr ""
+
+msgctxt "#30221"
+msgid "Album saved. Deleted items left out: {count}"
+msgstr ""
+
+#. Name a new standard album starts with (PRD §7.11.2)
+msgctxt "#30222"
+msgid "New Album"
+msgstr ""
+
+#. Standard album manager: source panel tab of the registered folders and pictures; #30205 is the albums tab
+msgctxt "#30224"
+msgid "Folders/Files"
+msgstr ""
+
+#. Standard album manager headings; #30225 also heads the keyboard, #30226 the poster choice
+msgctxt "#30225"
+msgid "Album name"
+msgstr ""
+
+msgctxt "#30226"
+msgid "Poster"
+msgstr ""
+
+msgctxt "#30227"
+msgid "Members"
+msgstr ""
+
+#. Poster choice (#30226) that shows the album's first picture instead of a chosen one
+msgctxt "#30228"
+msgid "Auto (first picture)"
+msgstr ""
+
+#. Context menu entry of the album panel: take the members out of the album (not a deletion)
+msgctxt "#30229"
+msgid "Remove"
+msgstr ""
+
+#. Album name errors on Save (PRD §7.5); {name} of #30231 is the name as typed, without surrounding spaces
+msgctxt "#30230"
+msgid "Enter an album name."
+msgstr ""
+
+msgctxt "#30231"
+msgid "An album named {name} already exists."
+msgstr ""
+
+#. The width is counted as in PRD §7.5: CJK characters count 2
+msgctxt "#30232"
+msgid "Album names can be at most 40 characters wide (20 for CJK characters)."
+msgstr ""
+
+#. Dependency cycle on Save (spec FR-026); {albums} are the album names along the cycle, separated by " > "
+msgctxt "#30233"
+msgid "An album cannot contain itself. Not saved: {albums}"
+msgstr ""
+
+#. The arrow button skipped items already in the album; {count} is how many
+msgctxt "#30234"
+msgid "Already in the album, not added: {count}"
+msgstr ""
+
+#. The arrow button skipped items no longer in the library (deleted since listed); {count} is how many
+msgctxt "#30235"
+msgid "Not in the library, not added: {count}"
+msgstr ""
+
+#. Write task label of an album save, also used in its failure message (#30006)
+msgctxt "#30236"
+msgid "Save album"
+msgstr ""
+
+#. The album being edited was deleted meanwhile, or is opened after its deletion
+msgctxt "#30237"
+msgid "This album no longer exists."
+msgstr ""
+
+#. An album whose database result count is above 0 opens empty in a media window, its pictures
+#. left out by the validity check (PRD §7.11.1, §7.9)
+msgctxt "#30238"
+msgid "No pictures to show. A source may be unreachable."
+msgstr ""
+
+#. Unit of an album's result count in the album list, shown in place of the bare count: {count}
+#. is like "9,500"; "items", not "pictures", because the result can hold video clips
+msgctxt "#30239"
+msgid "{count} items"
+msgstr ""
+
+#. Group headings of the album list (T176): rows above the system albums and above the user albums
+msgctxt "#30240"
+msgid "System"
+msgstr ""
+
+msgctxt "#30241"
+msgid "User"
+msgstr ""
+
+#. Hint under the album list (T176): Space and 0 are the keys of the global keymap that toggle the
+#. selection (research R14)
+msgctxt "#30242"
+msgid "Press Space or 0 to select or deselect albums."
+msgstr ""
+
+#. Standard album manager: the path bar's text where there is no path (T177): #30243 at the top
+#. level of the Folders/Files tab (#30224), #30244 on the albums tab (#30205)
+msgctxt "#30243"
+msgid "Picture Sources"
+msgstr ""
+
+msgctxt "#30244"
+msgid "User Albums"
+msgstr ""
+
+#. Album list group heading (T178): the heading's name (#30240 or #30241) and its group's
+#. album count, also while the group is folded: {name} ({count})
+msgctxt "#30245"
+msgid "{name} ({count})"
+msgstr ""
+
+#. Standard album manager, Save on an album with no members (T188), or whose members were all
+#. deleted since the edit began (T258), whatever "Delete empty albums automatically" (#30610) says:
+#. an OK dialog; nothing is saved and the edit goes on
+msgctxt "#30247"
+msgid "The album is empty."
+msgstr ""
+
+#. The line after #30247 when the members were all deleted since the edit began (FR-054, T259):
+#. {names} is the names of those members as the album panel showed them, up to five joined with
+#. ", ", then #30258 if there are more; shown on its own line below #30247
+msgctxt "#30249"
+msgid "Deleted while you were editing: {names}"
+msgstr ""
+
+#. Album nodes (PRD §7.6.1, FR-058): built-in entries that list albums or folders, not pictures;
+#. shown in plugin://script.picturelib/v1/albums and in the album list's System group, in this order.
+#. The English names are the user's (2026-11-26)
+msgctxt "#30250"
+msgid "All albums"
+msgstr ""
+
+msgctxt "#30251"
+msgid "System albums"
+msgstr ""
+
+msgctxt "#30252"
+msgid "User albums"
+msgstr ""
+
+msgctxt "#30253"
+msgid "Recently added albums"
+msgstr ""
+
+msgctxt "#30254"
+msgid "Random albums"
+msgstr ""
+
+msgctxt "#30255"
+msgid "Albums by years"
+msgstr ""
+
+msgctxt "#30256"
+msgid "Albums by places"
+msgstr ""
+
+#. Name of a city folder of "Albums by places" (#30256) when a city of the same name is in another
+#. country (PRD §7.6.1): {city} and {country} are the names as stored
+msgctxt "#30257"
+msgid "{city}, {country}"
+msgstr ""
+
+#. After the five names of #30249 when more members were deleted meanwhile (T259): {count} is how
+#. many more
+msgctxt "#30258"
+msgid "and {count} more"
+msgstr ""
+
+# Smart albums (30300-30399)
+
+#. Title of the Check result window (album-manager-ui §4); {count} is the count with its unit (#30239)
+msgctxt "#30360"
+msgid "Result: {count}"
+msgstr ""
+
+#. Note beside the Check result list when it shows only the first pictures; {shown} is how many
+msgctxt "#30361"
+msgid "Showing the first {shown}."
+msgstr ""
+
+#. Smart album manager (album-manager-ui §4): category names, also the field lists' headings
+msgctxt "#30300"
+msgid "Media type"
+msgstr ""
+
+msgctxt "#30301"
+msgid "Date"
+msgstr ""
+
+msgctxt "#30302"
+msgid "Place"
+msgstr ""
+
+msgctxt "#30303"
+msgid "Folder"
+msgstr ""
+
+#. Also the album field and the album list's heading
+msgctxt "#30304"
+msgid "Album"
+msgstr ""
+
+#. Media type radio buttons
+msgctxt "#30305"
+msgid "All"
+msgstr ""
+
+msgctxt "#30306"
+msgid "Pictures"
+msgstr ""
+
+msgctxt "#30307"
+msgid "Videos"
+msgstr ""
+
+#. AND/OR button between categories, as the wireframe shows it
+msgctxt "#30308"
+msgid "AND"
+msgstr ""
+
+msgctxt "#30309"
+msgid "OR"
+msgstr ""
+
+#. Condition fields (smart-album-query §2), also the inputs' headings; 30310 and 30311 name the sort fields too
+msgctxt "#30310"
+msgid "Date taken"
+msgstr ""
+
+msgctxt "#30311"
+msgid "Date added"
+msgstr ""
+
+msgctxt "#30312"
+msgid "Country"
+msgstr ""
+
+msgctxt "#30313"
+msgid "City"
+msgstr ""
+
+#. Folder levels, from the Source root folder (level 1)
+msgctxt "#30314"
+msgid "Folder 1"
+msgstr ""
+
+msgctxt "#30315"
+msgid "Folder 2"
+msgstr ""
+
+msgctxt "#30316"
+msgid "Folder 3"
+msgstr ""
+
+msgctxt "#30317"
+msgid "Folder 4"
+msgstr ""
+
+msgctxt "#30318"
+msgid "Folder 5"
+msgstr ""
+
+#. The folder that holds the picture
+msgctxt "#30319"
+msgid "Last folder"
+msgstr ""
+
+#. Condition operators
+msgctxt "#30320"
+msgid "Before"
+msgstr ""
+
+msgctxt "#30321"
+msgid "After"
+msgstr ""
+
+msgctxt "#30322"
+msgid "In the last N days"
+msgstr ""
+
+msgctxt "#30323"
+msgid "Is empty"
+msgstr ""
+
+msgctxt "#30324"
+msgid "Is not empty"
+msgstr ""
+
+msgctxt "#30325"
+msgid "Is"
+msgstr ""
+
+msgctxt "#30326"
+msgid "Is not"
+msgstr ""
+
+msgctxt "#30327"
+msgid "Contains"
+msgstr ""
+
+msgctxt "#30328"
+msgid "Does not contain"
+msgstr ""
+
+msgctxt "#30329"
+msgid "Starts with"
+msgstr ""
+
+msgctxt "#30330"
+msgid "Is in"
+msgstr ""
+
+msgctxt "#30331"
+msgid "Is not in"
+msgstr ""
+
+msgctxt "#30332"
+msgid "Date taken"
+msgstr ""
+
+msgctxt "#30333"
+msgid "Date added"
+msgstr ""
+
+#. Sort line: its heading, the sort fields, the directions
+msgctxt "#30335"
+msgid "Sort"
+msgstr ""
+
+msgctxt "#30336"
+msgid "File name"
+msgstr ""
+
+msgctxt "#30337"
+msgid "Full path"
+msgstr ""
+
+msgctxt "#30338"
+msgid "Random"
+msgstr ""
+
+msgctxt "#30339"
+msgid "Ascending"
+msgstr ""
+
+msgctxt "#30340"
+msgid "Descending"
+msgstr ""
+
+#. Limit line: its heading, and the button with no limit
+msgctxt "#30341"
+msgid "Limit"
+msgstr ""
+
+msgctxt "#30342"
+msgid "No limit"
+msgstr ""
+
+#. Set limit: the list OK on it opens, "Change limit" then "No limit" (#30342)
+msgctxt "#30343"
+msgid "Change limit"
+msgstr ""
+
+#. The Check/Save button
+msgctxt "#30345"
+msgid "Check"
+msgstr ""
+
+msgctxt "#30346"
+msgid "Save"
+msgstr ""
+
+#. Adds a condition row
+msgctxt "#30347"
+msgid "+"
+msgstr ""
+
+#. Takes a condition row out
+msgctxt "#30348"
+msgid "-"
+msgstr ""
+
+#. Why a check failed, by validation error (smart-album-query §6)
+msgctxt "#30351"
+msgid "The brackets do not match."
+msgstr ""
+
+msgctxt "#30352"
+msgid "A category without conditions cannot have brackets."
+msgstr ""
+
+msgctxt "#30353"
+msgid "Enter a valid value for this condition."
+msgstr ""
+
+msgctxt "#30354"
+msgid "The limit must be a number from 1 to 10,000."
+msgstr ""
+
+#. Any other validation error, which only a definition not made in the manager has
+msgctxt "#30355"
+msgid "This definition has a setting that cannot be used."
+msgstr ""
+
+#. The manager does not open a stored album with more rows in a category than it shows; {count} is that number, {category} the category (#30301-#30304)
+msgctxt "#30356"
+msgid "This smart album has more than {count} conditions in {category}, so it cannot be edited here."
+msgstr ""
+
+#. The manager does not open a smart album whose definition cannot be read (data-model §5)
+msgctxt "#30357"
+msgid "This smart album's definition cannot be read, so it cannot be edited."
+msgstr ""
+
+#. Dependency cycle found by Check, before saving (T228): unlike #30233 it does not say "Not saved"; {albums} are the album names along the cycle, separated by " > "
+msgctxt "#30358"
+msgid "These albums refer to each other: {albums}"
+msgstr ""
+
+#. Check, Save and the poster button refuse a smart album without date, place, folder, album or path conditions: it would be empty; shown in an OK dialog
+msgctxt "#30359"
+msgid "This smart album has no conditions, so it would be empty. Add a date, place, folder, album or path condition."
+msgstr ""
+
+#. An album condition row's fixed text where the other rows have their field button: what is in the album (user decision 2026-12-01)
+msgctxt "#30362"
+msgid "The Picture/Clip"
+msgstr ""
+
+#. Condition field (smart-album-query §2), the date category's default field, the representative date: the capture time, else the time the picture was added (PRD §7.2, T236, T239); also the heading of the date value input
+msgctxt "#30363"
+msgid "Date"
+msgstr ""
+
+#. The date input window's button that deletes the last digit typed, or goes to the previous block when none is typed (album-manager-ui §4, T238); OK and Cancel are #30001 and #30002
+msgctxt "#30364"
+msgid "Backspace"
+msgstr ""
+
+#. Title of the date input window when it enters the day count of "In the last N days" (#30322; album-manager-ui §4, T241)
+msgctxt "#30365"
+msgid "Days"
+msgstr ""
+
+#. Smart album manager heading for the path condition category (PRD §7.11.3)
+msgctxt "#30366"
+msgid "Path"
+msgstr ""
+
+#. Fixed field text in a path condition row (PRD §7.11.3)
+msgctxt "#30367"
+msgid "Items"
+msgstr ""
+
+#. Path condition operator: include pictures in this folder and all folders below it
+msgctxt "#30368"
+msgid "are under"
+msgstr ""
+
+#. Path condition operator: list immediate subfolders and pictures directly in this folder
+msgctxt "#30369"
+msgid "are in"
+msgstr ""
+
+#. Check/Save refusal when "are in" is accompanied by another non-media condition
+msgctxt "#30370"
+msgid "\"are in\" can only be used as the album's only condition. Remove the other conditions, or choose \"are under\"."
+msgstr ""
+
+#. Title of the smart album manager's folder selection window, opened by the path row's value button
+msgctxt "#30371"
+msgid "Choose a folder"
+msgstr ""
+
+#. Button of the folder selection window: picks the folder now open in the list
+msgctxt "#30372"
+msgid "Select this folder"
+msgstr ""
+
+# Library maintenance (30400-30499)
+
+#. Write task label of Clean library (PRD §7.4.2), also used in its failure message (#30006)
+msgctxt "#30400"
+msgid "Clean library"
+msgstr ""
+
+#. Clean progress, first stage: check that each registered picture is still in its folder (research R15)
+msgctxt "#30401"
+msgid "Checking validity"
+msgstr ""
+
+#. Clean progress, second stage: delete the records found (one transaction, cannot be cancelled)
+msgctxt "#30402"
+msgid "Deleting"
+msgstr ""
+
+#. Units of the clean progress count, shown in place of the bare count: {count} is "1,234" or
+#. "1,234 / 2,900"; #30403 counts folders checked, #30404 records deleted
+msgctxt "#30403"
+msgid "{count} folders"
+msgstr ""
+
+msgctxt "#30404"
+msgid "{count} records"
+msgstr ""
+
+#. Clean confirmation (PRD §7.4.2); {summary} is #30119-#30121, then #30406-#30408, on separate lines
+msgctxt "#30405"
+msgid "Clean the library? The original files are not changed.[CR]{summary}"
+msgstr ""
+
+#. Clean summary lines (PRD §7.4.1): {count} is a number of records, {sources} Source paths without
+#. credentials separated by ", ". #30406: records of Sources removed from Kodi, already counted in
+#. #30119. #30407: Sources whose folder lists nothing, maybe an unmounted drive; accepting the
+#. confirmation deletes their records too. #30408: Sources that could not be opened; their records
+#. are kept, also shown alone as a notice
+msgctxt "#30406"
+msgid "Of these, from sources no longer in Kodi: {count} records"
+msgstr ""
+
+msgctxt "#30407"
+msgid "Warning: these sources are empty, maybe not mounted. Their {count} records are included: {sources}"
+msgstr ""
+
+msgctxt "#30408"
+msgid "Not checked, cannot be reached: {sources}"
+msgstr ""
+
+#. Clean found nothing to delete
+msgctxt "#30409"
+msgid "Nothing to clean."
+msgstr ""
+
+#. Result of Clean library; {count} is the number of records deleted
+msgctxt "#30410"
+msgid "Library cleaned: deleted {count} records"
+msgstr ""
+
+#. Part labels of the automatic update at Kodi start, shown in its background progress heading
+#. before the stage name: "PictureLib: 1/2 Scan — Checking folders" (research R15)
+msgctxt "#30411"
+msgid "1/2 Scan"
+msgstr ""
+
+msgctxt "#30412"
+msgid "2/2 Clean"
+msgstr ""
+
+#. Write task label of the automatic update at Kodi start, also used in its failure message (#30006)
+msgctxt "#30413"
+msgid "Automatic update"
+msgstr ""
+
+#. Prefix of the automatic update's result notification at Kodi start; the non-zero counts
+#. (#30430, #30431, #30433, #30434) or #30435 follow after a space
+msgctxt "#30414"
+msgid "Automatic update done:"
+msgstr ""
+
+#. Shown at every Kodi start while a Source's folder lists nothing: the automatic update kept its
+#. records; {sources} are Source paths without credentials, separated by ", "; the log has
+#. the details (#30437, #30438)
+msgctxt "#30415"
+msgid "Picture source ({sources}) is empty. See the log."
+msgstr ""
+
+#. Asked once after the add-on is installed or enabled while there is no library file and
+#. "Update library on startup" (#30603) is off; "Yes" scans every picture source recursively
+#. (T253)
+msgctxt "#30416"
+msgid "Scan Kodi's picture sources (including subfolders) and create the library now?[CR]If you don't, you can still create the library or add to it later, one picture source at a time."
+msgstr ""
+
+#. Context menu item that plays the focused folder or album as a recursive slideshow
+msgctxt "#30420"
+msgid "Recursive slideshow(PictureLib)"
+msgstr ""
+
+#. Notice before a recursive slideshow starts; {count} is the number of video clips the setting "Exclude videos in the slideshow" left out
+msgctxt "#30421"
+msgid "{count} video clips left out of the slideshow"
+msgstr ""
+
+#. Notice instead of a recursive slideshow whose list is empty
+msgctxt "#30422"
+msgid "There is nothing to play in the slideshow."
+msgstr ""
+
+#. Part of a result notification: files added (scan, automatic update); left out when 0
+msgctxt "#30430"
+msgid "added {count} files"
+msgstr ""
+
+#. Part of a result notification: files updated; left out when 0
+msgctxt "#30431"
+msgid "updated {count} files"
+msgstr ""
+
+#. Part of the scan's result notification: files excluded by the rules; left out when 0
+msgctxt "#30432"
+msgid "excluded {count} files"
+msgstr ""
+
+#. Part of a result notification: items that failed (files, folders, targets); left out when 0
+msgctxt "#30433"
+msgid "failed {count} items"
+msgstr ""
+
+#. Part of the automatic update's result notification: records deleted; left out when 0
+msgctxt "#30434"
+msgid "deleted {count} records"
+msgstr ""
+
+#. Result notification when every count is 0: the scan's whole message, or after #30414
+msgctxt "#30435"
+msgid "No changes"
+msgstr ""
+
+#. Prefix of the result notification of a scan the user cancelled; the non-zero counts follow after a space
+msgctxt "#30436"
+msgid "Scan cancelled:"
+msgstr ""
+
+#. Log line (warning) per empty source the automatic update did not clean; {source} is its path without credentials
+msgctxt "#30437"
+msgid "Picture source ({source}) is empty, but the cause may be a temporary mount or network error, so the records under it were not deleted."
+msgstr ""
+
+#. Log line (warning) after #30437; {action} is the settings button #30611 "Clean library"
+msgctxt "#30438"
+msgid "To delete the records under this source, check the mount or network connection, then run \"{action}\" in the PictureLib settings."
+msgstr ""
+
+#. Clean summary line naming smart albums whose vanished-folder path condition will be removed
+msgctxt "#30439"
+msgid "Smart albums losing a path condition (folder gone): {albums}"
+msgstr ""
+
+#. Result of a manual clean that removed path conditions but deleted no picture records
+msgctxt "#30440"
+msgid "Library cleaned: removed {count} vanished path conditions"
+msgstr ""
+
+# Import and export (30500-30599)
+
+#. Export progress, its only stage: write each picture record and album to the file (research R15)
+msgctxt "#30500"
+msgid "Writing"
+msgstr ""
+
+#. Import progress, stage 1: read the file and check its format (research R15)
+msgctxt "#30501"
+msgid "Checking the file"
+msgstr ""
+
+#. Import progress, stage 2: list the folders of the file's pictures (research R15)
+msgctxt "#30502"
+msgid "Checking access"
+msgstr ""
+
+#. Import progress, stage 3: merge the pictures and albums into the library (research R15)
+msgctxt "#30503"
+msgid "Merging"
+msgstr ""
+
+#. Heading of the folder browser of the settings button #30612 "Export"
+msgctxt "#30504"
+msgid "Folder to export to"
+msgstr ""
+
+#. Export result, an OK dialog (export-format §1): line 1, always; {records} picture records and
+#. {albums} albums written. English counted nouns carry "(s)", Korean ones nothing
+msgctxt "#30505"
+msgid "Exported {records} record(s), {albums} album(s)."
+msgstr ""
+
+#. Export result, line 2 after #30505, only if any: {count} damaged albums left out of the file
+msgctxt "#30506"
+msgid "Excluded {count} damaged album(s)."
+msgstr ""
+
+#. Heading of the file browser of the settings button #30613 "Import"
+msgctxt "#30507"
+msgid "File to import"
+msgstr ""
+
+#. Import refused before anything starts (export-format §3), an OK dialog: the file is not a PictureLib
+#. export, or cannot be read
+msgctxt "#30508"
+msgid "This is not a PictureLib export file, or it cannot be read."
+msgstr ""
+
+#. Import refused: the file's format version is newer than this add-on reads
+msgctxt "#30509"
+msgid "This file was made by a newer version of PictureLib. Update the add-on and try again."
+msgstr ""
+
+#. Import refused: the file's content breaks the format; the log names where
+msgctxt "#30510"
+msgid "Nothing was imported: the file content does not match the format. Check the log."
+msgstr ""
+
+#. Import failed: the library backup before the merge could not be written (research R16)
+msgctxt "#30511"
+msgid "Nothing was imported: the backup could not be made."
+msgstr ""
+
+#. Import preview, the lines of the yes/no question #30517 (export-format §4), each shown under the
+#. heading #30527 after a level-3 bullet the add-on adds (user's layout, 2026-12-03): #30512 always; the
+#. others only when one of their numbers is above 0. #30512: new picture records and albums.
+#. #30513: records whose empty fields are filled in, albums that get members or a poster. #30514:
+#. records and albums skipped, then ": " and the reasons #30524-#30526 that are above 0, separated
+#. by ", ". #30515: new albums renamed, albums that lose a member or an album condition. #30516:
+#. Source roots not registered in Kodi, without credentials, separated by ", ". English counted
+#. nouns carry "(s)", Korean ones nothing
+msgctxt "#30512"
+msgid "Add: {records} record(s), {albums} album(s)"
+msgstr ""
+
+msgctxt "#30513"
+msgid "Update: {records} record(s), {albums} album(s)"
+msgstr ""
+
+msgctxt "#30514"
+msgid "Item(s) to skip (record(s): {records}, album(s): {albums})"
+msgstr ""
+
+msgctxt "#30515"
+msgid "Album(s) to rename: {renamed}, album(s) losing member(s) or condition(s): {albums}"
+msgstr ""
+
+msgctxt "#30516"
+msgid "Unregistered picture source(s): {sources}"
+msgstr ""
+
+#. Import preview question; {summary} is the heading #30527 (level-2 bullet), then #30512-#30516 (level-3), on
+#. separate lines; [CR] is a line break, so the question follows an empty line
+msgctxt "#30517"
+msgid "{summary}[CR][CR]Import?"
+msgstr ""
+
+#. Import result, an OK dialog (export-format §4): #30518 always; #30519 only if any record or album was
+#. skipped; #30520 and #30521 only if new albums are empty, {albums} their names separated by ", ".
+#. #30518: records added or filled in, albums added or given members or a poster. Layout (user's,
+#. 2026-12-03), bullets added by the add-on: #30518 after a level-2 bullet; if any item follows, an
+#. empty line, then the items #30519 and #30520 after level-3 bullets, #30521 continuing #30520.
+#. Each [CR] in #30519 and #30521 breaks its item's line; the add-on puts an invisible level-3
+#. bullet after it, so the next line starts where the item's text does
+msgctxt "#30518"
+msgid "Imported {records} record(s), {albums} album(s)."
+msgstr ""
+
+msgctxt "#30519"
+msgid "Skipped item(s) that already exist or cannot be imported ({records} record(s), {albums} album(s)).[CR]Check the log."
+msgstr ""
+
+msgctxt "#30520"
+msgid "Created {count} empty album(s): {albums}"
+msgstr ""
+
+#. Import result, continuing the item #30520 on its own lines, each behind an invisible level-3
+#. bullet so its text lines up with #30520's; [CR] is where its line breaks; the setting is #30610
+msgctxt "#30521"
+msgid "If \"Delete empty albums automatically\" is on, they are deleted the next time pictures or albums are deleted[CR](cleaning the library included)."
+msgstr ""
+
+#. Export failure (FR-052, #30006 with the label #30612): {reason} is #30522, {action} #30523;
+#. the raw cause is in the log only (user's wording, 2026-12-03)
+msgctxt "#30522"
+msgid "the file could not be written to the selected folder"
+msgstr ""
+
+msgctxt "#30523"
+msgid "Check write permission and free space."
+msgstr ""
+
+#. Import preview, the reasons after #30514, each only if above 0: records already present, of no
+#. current picture source, whose file is missing
+msgctxt "#30524"
+msgid "{count} already present"
+msgstr ""
+
+msgctxt "#30525"
+msgid "{count} without a picture source"
+msgstr ""
+
+msgctxt "#30526"
+msgid "{count} inaccessible"
+msgstr ""
+
+#. Heading of the import preview #30517 after a level-2 bullet, above its level-3 lines
+msgctxt "#30527"
+msgid "Import summary"
+msgstr ""
+
+# Settings (30600-30699)
+
+msgctxt "#30600"
+msgid "Library"
+msgstr ""
+
+msgctxt "#30601"
+msgid "Album"
+msgstr ""
+
+msgctxt "#30602"
+msgid "Tools"
+msgstr ""
+
+msgctxt "#30603"
+msgid "Update library on startup"
+msgstr ""
+
+#. Sub-option; the two spaces and `- ` mark it as a sub-option, keep them
+msgctxt "#30604"
+msgid "  - Confirm before deleting during automatic update"
+msgstr ""
+
+msgctxt "#30605"
+msgid "Exclude video clips when scanning"
+msgstr ""
+
+#. Heading row above #30629, #30625 and #30626
+msgctxt "#30606"
+msgid "Exclude from scanning"
+msgstr ""
+
+msgctxt "#30607"
+msgid "Manage excluded paths"
+msgstr ""
+
+msgctxt "#30608"
+msgid "Use Exif location"
+msgstr ""
+
+#. Sub-option; the two spaces and `- ` mark it as a sub-option, keep them
+msgctxt "#30609"
+msgid "  - Convert latitude/longitude to country/city"
+msgstr ""
+
+msgctxt "#30610"
+msgid "Delete empty albums automatically"
+msgstr ""
+
+msgctxt "#30611"
+msgid "Clean library"
+msgstr ""
+
+msgctxt "#30612"
+msgid "Export"
+msgstr ""
+
+msgctxt "#30613"
+msgid "Import"
+msgstr ""
+
+msgctxt "#30614"
+msgid "Open album manager"
+msgstr ""
+
+#. Heading row above #30627 and #30628
+msgctxt "#30615"
+msgid "Number of items to show"
+msgstr ""
+
+msgctxt "#30616"
+msgid "Add recursive slideshow(PictureLib) context menu"
+msgstr ""
+
+#. Sub-option of #30616; the two spaces and `- ` mark it as a sub-option, keep them
+msgctxt "#30618"
+msgid "  - Exclude videos from slideshow"
+msgstr ""
+
+#. Choices of #30627 and #30628. Numeric option labels must be string IDs in Kodi
+msgctxt "#30619"
+msgid "50"
+msgstr ""
+
+msgctxt "#30620"
+msgid "100"
+msgstr ""
+
+msgctxt "#30621"
+msgid "200"
+msgstr ""
+
+msgctxt "#30622"
+msgid "500"
+msgstr ""
+
+#. Settings group label rows
+msgctxt "#30623"
+msgid "Options"
+msgstr ""
+
+msgctxt "#30624"
+msgid "Actions"
+msgstr ""
+
+#. Sub-option of #30606; the two spaces and `- ` mark it as a sub-option, keep them
+msgctxt "#30625"
+msgid "  - File (glob)"
+msgstr ""
+
+#. Sub-option of #30606; the two spaces and `- ` mark it as a sub-option, keep them
+msgctxt "#30626"
+msgid "  - Path (glob)"
+msgstr ""
+
+#. Sub-option of #30615, the Recently added album; the two spaces and `- ` mark it as a sub-option, keep them
+msgctxt "#30627"
+msgid "  - Recent"
+msgstr ""
+
+#. Sub-option of #30615, the Random album; the two spaces and `- ` mark it as a sub-option, keep them
+msgctxt "#30628"
+msgid "  - Random"
+msgstr ""
+
+#. Sub-option of #30606; the two spaces and `- ` mark it as a sub-option, keep them
+msgctxt "#30629"
+msgid "  - Case sensitive"
+msgstr ""
+
+# Settings help texts (30650-30699): the settings dialog shows the text of the focused
+# category or setting under the list, in about two lines; each ID is its label's ID + 50
+
+#. Help of the category #30600 "Library"
+msgctxt "#30650"
+msgid "Scanning, automatic updates, scan exclusions, Exif location, and library maintenance."
+msgstr ""
+
+#. Help of the category #30601 "Album"
+msgctxt "#30651"
+msgid "Automatic deletion of empty albums and the album manager."
+msgstr ""
+
+#. Help of the category #30602 "Tools"
+msgctxt "#30652"
+msgid "Settings for the recursive slideshow."
+msgstr ""
+
+#. Help of the setting #30603 "Update library on startup"
+msgctxt "#30653"
+msgid "Each time Kodi starts, scan all picture sources for new files and delete records that are no longer valid."
+msgstr ""
+
+#. Help of the setting #30604 "Confirm before deleting during automatic update"
+msgctxt "#30654"
+msgid "Show a summary and ask before the automatic update deletes records. Without an answer nothing is deleted. Also applies to action=update."
+msgstr ""
+
+#. Help of the setting #30605 "Exclude video clips when scanning"
+msgctxt "#30655"
+msgid "Do not add new video clips to the library when scanning."
+msgstr ""
+
+#. Help of the heading row #30606 "Exclude from scanning"
+msgctxt "#30656"
+msgid "Files and folders that scanning skips. Enter the patterns in the two settings below."
+msgstr ""
+
+#. Help of the button #30607 "Manage excluded paths"
+msgctxt "#30657"
+msgid "Show the paths excluded when deleting from PictureLib and remove them from the list."
+msgstr ""
+
+#. Help of the setting #30608 "Use Exif location"
+msgctxt "#30658"
+msgid "Read the GPS position from Exif data. Turning it off hides location data now and erases it at the next scan."
+msgstr ""
+
+#. Help of the setting #30609 "Convert latitude/longitude to country/city"
+msgctxt "#30659"
+msgid "Convert latitude/longitude to a country and city with the add-on's built-in place data. No internet is needed."
+msgstr ""
+
+#. Help of the setting #30610 "Delete empty albums automatically"
+msgctxt "#30660"
+msgid "Delete a standard album left with no members, or a smart album left with no conditions, automatically."
+msgstr ""
+
+#. Help of the button #30611 "Clean library"
+msgctxt "#30661"
+msgid "Delete records of missing files and of files outside the current sources, after a summary and your confirmation."
+msgstr ""
+
+#. Help of the button #30612 "Export"
+msgctxt "#30662"
+msgid "Save the library records and your albums to a file. Picture files are not copied."
+msgstr ""
+
+#. Help of the button #30613 "Import"
+msgctxt "#30663"
+msgid "Load records and albums from a file saved with Export. Picture files are not changed."
+msgstr ""
+
+#. Help of the button #30614 "Open album manager"
+msgctxt "#30664"
+msgid "Create, edit, and delete albums."
+msgstr ""
+
+#. Help of the heading row #30615 "Number of items to show"
+msgctxt "#30665"
+msgid "How many items \"Recently added pictures\", \"Random pictures\", \"Recently added albums\" and \"Random albums\" show."
+msgstr ""
+
+#. Help of the setting #30616 "Add recursive slideshow(PictureLib) context menu"
+msgctxt "#30666"
+msgid "Add \"Recursive slideshow(PictureLib)\" to the context menu of picture folders and PictureLib albums."
+msgstr ""
+
+#. Help of the setting #30618 "Exclude videos from slideshow"
+msgctxt "#30668"
+msgid "Do not play video clips in recursive slideshows."
+msgstr ""
+
+#. Help of the setting #30625 "File (glob)"
+msgctxt "#30675"
+msgid "File names or paths to skip, such as *.png or /2024/*.jpg. Separate patterns with |."
+msgstr ""
+
+#. Help of the setting #30626 "Path (glob)"
+msgctxt "#30676"
+msgid "Folders to skip with everything below them, such as raw or /2024/raw. Separate patterns with |."
+msgstr ""
+
+#. Help of the setting #30627 "Recent"
+msgctxt "#30677"
+msgid "Number of items in \"Recently added pictures\" and \"Recently added albums\"."
+msgstr ""
+
+#. Help of the setting #30628 "Random"
+msgctxt "#30678"
+msgid "Number of items in \"Random pictures\" and \"Random albums\"."
+msgstr ""
+
+#. Help of the setting #30629 "Case sensitive"
+msgctxt "#30679"
+msgid "When on, the File and Path patterns below tell upper and lower case apart. When off, case is ignored."
+msgstr ""

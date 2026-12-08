@@ -1,0 +1,420 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	The album list (tasks T095, album-manager-ui.md §2). Control IDs: ui/common.py ALBUMS_*.
+	Looks like Kodi's settings dialogs: the screen behind is dimmed, and a dark panel with a
+	lighter border holds a title bar, the list (on a lighter shade) and the buttons. Text in font13
+	(Kodi's fallback font); the group headings and the hint in font12, one size smaller (a skin
+	without font12 shows font13 there). Only the add-on's own white.png in ../media, tinted with
+	colordiffuse. An album row shows the album icon, name and result count, and no poster (user
+	decision 2026-11-17); the icon is list item art the Python gives as the absolute path of the
+	add-on's ../media/album_white.png, the same for every album. A system album's name is greyer,
+	as if disabled: it cannot be edited or deleted (T176); on the cursor's row it is as bright as a
+	user album's (T177).
+	The list holds two group headings, "System" and "User", as Kodi's settings dialogs do: an item
+	with the property header set, drawn as its text (the Python's label, such as "System (5)") over a
+	thin line, with no icon, count or selection tint; every control of an album row but the cursor's
+	bars is hidden for it. OK on a heading folds or unfolds its group (T178), so the cursor rests on
+	headings: on the cursor's row a heading shows the focus bar, or the lighter row and strip, as an
+	album row does, its text white. A heading over albums (property foldable set) shows a chevron at
+	the right end of its row, tinted as its text: ../media/chevron_down.png while unfolded,
+	../media/chevron_forward.png while folded (property collapsed set); a heading without albums
+	shows none. Below the list, outside it so it never scrolls, a hint says which keys select
+	albums, after a lightbulb icon (../media/bulb.png, white, tinted the hint's colour; T177).
+	Between the list and the buttons, a vertical scroll bar (the list's pagecontrol, T183) shows only
+	when the list has more rows than fit; showonepage false makes Kodi hide it otherwise.
+-->
+<window>
+	<defaultcontrol always="true">50</defaultcontrol>
+	<coordinates>
+		<left>160</left>
+		<top>90</top>
+	</coordinates>
+	<controls>
+		<control type="image">
+			<description>Dims the whole screen behind the window</description>
+			<left>-160</left>
+			<top>-90</top>
+			<width>1920</width>
+			<height>1080</height>
+			<texture colordiffuse="B0000000">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Border</description>
+			<left>0</left>
+			<top>0</top>
+			<width>1600</width>
+			<height>900</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Panel</description>
+			<left>2</left>
+			<top>2</top>
+			<width>1596</width>
+			<height>896</height>
+			<texture colordiffuse="FF1B1F24">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Title bar</description>
+			<left>2</left>
+			<top>2</top>
+			<width>1596</width>
+			<height>78</height>
+			<texture colordiffuse="FF2A313B">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Title bar separator</description>
+			<left>2</left>
+			<top>80</top>
+			<width>1596</width>
+			<height>2</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>List background</description>
+			<left>30</left>
+			<top>95</top>
+			<width>1200</width>
+			<height>790</height>
+			<texture colordiffuse="FF232830">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Separator between the list and the buttons</description>
+			<left>1244</left>
+			<top>95</top>
+			<width>2</width>
+			<height>790</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Separator between the list and the hint</description>
+			<left>30</left>
+			<top>826</top>
+			<width>1200</width>
+			<height>2</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>A lightbulb before the hint, in the hint's colour</description>
+			<left>40</left>
+			<top>840</top>
+			<width>32</width>
+			<height>32</height>
+			<aspectratio>keep</aspectratio>
+			<texture colordiffuse="FF9AA3AE">bulb.png</texture>
+		</control>
+		<control type="label">
+			<description>The hint: which keys select albums</description>
+			<left>82</left>
+			<top>832</top>
+			<width>1138</width>
+			<height>48</height>
+			<font>font12</font>
+			<aligny>center</aligny>
+			<textcolor>FF9AA3AE</textcolor>
+			<label>$ADDON[script.picturelib 30242]</label>
+		</control>
+		<control type="label">
+			<left>40</left>
+			<top>15</top>
+			<width>1520</width>
+			<height>50</height>
+			<font>font13</font>
+			<aligny>center</aligny>
+			<textcolor>FFFFFFFF</textcolor>
+			<label>$ADDON[script.picturelib 30205]</label>
+		</control>
+		<control type="list" id="50">
+			<left>40</left>
+			<top>100</top>
+			<width>1180</width>
+			<height>720</height>
+			<orientation>vertical</orientation>
+			<onright>9000</onright>
+			<onleft>9000</onleft>
+			<pagecontrol>60</pagecontrol>
+			<scrolltime>200</scrolltime>
+			<itemlayout height="75" width="1180">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>1180</width>
+					<height>70</height>
+					<texture colordiffuse="5012B2E7">white.png</texture>
+					<visible>ListItem.IsSelected + String.IsEmpty(ListItem.Property(header))</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>15</top>
+					<width>40</width>
+					<height>40</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Art(icon)]</texture>
+					<visible>String.IsEmpty(ListItem.Property(header))</visible>
+				</control>
+				<control type="label">
+					<left>70</left>
+					<top>0</top>
+					<width>830</width>
+					<height>70</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFDDDDDD</textcolor>
+					<selectedcolor>FF12B2E7</selectedcolor>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEmpty(ListItem.Property(header)) + !String.IsEqual(ListItem.Property(album_type),system)</visible>
+				</control>
+				<control type="label">
+					<description>A system album's name, greyer</description>
+					<left>70</left>
+					<top>0</top>
+					<width>830</width>
+					<height>70</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FF9AA0A8</textcolor>
+					<selectedcolor>FF12B2E7</selectedcolor>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEqual(ListItem.Property(album_type),system)</visible>
+				</control>
+				<control type="label">
+					<left>920</left>
+					<top>0</top>
+					<width>240</width>
+					<height>70</height>
+					<font>font13</font>
+					<align>right</align>
+					<aligny>center</aligny>
+					<textcolor>FFCCCCCC</textcolor>
+					<label>$INFO[ListItem.Label2]</label>
+					<visible>String.IsEmpty(ListItem.Property(header))</visible>
+				</control>
+				<control type="label">
+					<description>Group heading</description>
+					<left>14</left>
+					<top>0</top>
+					<width>1110</width>
+					<height>64</height>
+					<font>font12</font>
+					<aligny>center</aligny>
+					<textcolor>FF8C98A8</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>!String.IsEmpty(ListItem.Property(header))</visible>
+				</control>
+				<control type="image">
+					<description>The chevron of an unfolded group heading</description>
+					<left>1138</left>
+					<top>18</top>
+					<width>28</width>
+					<height>28</height>
+					<aspectratio>keep</aspectratio>
+					<texture colordiffuse="FF8C98A8">chevron_down.png</texture>
+					<visible>!String.IsEmpty(ListItem.Property(header)) + !String.IsEmpty(ListItem.Property(foldable)) + String.IsEmpty(ListItem.Property(collapsed))</visible>
+				</control>
+				<control type="image">
+					<description>The chevron of a folded group heading</description>
+					<left>1138</left>
+					<top>18</top>
+					<width>28</width>
+					<height>28</height>
+					<aspectratio>keep</aspectratio>
+					<texture colordiffuse="FF8C98A8">chevron_forward.png</texture>
+					<visible>!String.IsEmpty(ListItem.Property(header)) + !String.IsEmpty(ListItem.Property(foldable)) + !String.IsEmpty(ListItem.Property(collapsed))</visible>
+				</control>
+				<control type="image">
+					<description>Line under a group heading</description>
+					<left>0</left>
+					<top>66</top>
+					<width>1180</width>
+					<height>2</height>
+					<texture colordiffuse="FF3C4450">white.png</texture>
+					<visible>!String.IsEmpty(ListItem.Property(header))</visible>
+				</control>
+			</itemlayout>
+			<focusedlayout height="75" width="1180">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>1180</width>
+					<height>70</height>
+					<texture colordiffuse="FF12B2E7">white.png</texture>
+					<visible>Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<description>The cursor while the buttons have the focus: a lighter row</description>
+					<left>0</left>
+					<top>0</top>
+					<width>1180</width>
+					<height>70</height>
+					<texture colordiffuse="FF3C4450">white.png</texture>
+					<visible>!Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>1180</width>
+					<height>70</height>
+					<texture colordiffuse="5012B2E7">white.png</texture>
+					<visible>ListItem.IsSelected + String.IsEmpty(ListItem.Property(header))</visible>
+				</control>
+				<control type="image">
+					<description>The cursor while the buttons have the focus: a strip, over the selection</description>
+					<left>0</left>
+					<top>0</top>
+					<width>6</width>
+					<height>70</height>
+					<texture colordiffuse="FF12B2E7">white.png</texture>
+					<visible>!Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>15</top>
+					<width>40</width>
+					<height>40</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Art(icon)]</texture>
+					<visible>String.IsEmpty(ListItem.Property(header))</visible>
+				</control>
+				<control type="label">
+					<left>70</left>
+					<top>0</top>
+					<width>830</width>
+					<height>70</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<scroll>true</scroll>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEmpty(ListItem.Property(header))</visible>
+				</control>
+				<control type="label">
+					<left>920</left>
+					<top>0</top>
+					<width>240</width>
+					<height>70</height>
+					<font>font13</font>
+					<align>right</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<label>$INFO[ListItem.Label2]</label>
+					<visible>String.IsEmpty(ListItem.Property(header))</visible>
+				</control>
+				<control type="label">
+					<description>Group heading</description>
+					<left>14</left>
+					<top>0</top>
+					<width>1110</width>
+					<height>64</height>
+					<font>font12</font>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>!String.IsEmpty(ListItem.Property(header))</visible>
+				</control>
+				<control type="image">
+					<description>The chevron of an unfolded group heading</description>
+					<left>1138</left>
+					<top>18</top>
+					<width>28</width>
+					<height>28</height>
+					<aspectratio>keep</aspectratio>
+					<texture colordiffuse="FFFFFFFF">chevron_down.png</texture>
+					<visible>!String.IsEmpty(ListItem.Property(header)) + !String.IsEmpty(ListItem.Property(foldable)) + String.IsEmpty(ListItem.Property(collapsed))</visible>
+				</control>
+				<control type="image">
+					<description>The chevron of a folded group heading</description>
+					<left>1138</left>
+					<top>18</top>
+					<width>28</width>
+					<height>28</height>
+					<aspectratio>keep</aspectratio>
+					<texture colordiffuse="FFFFFFFF">chevron_forward.png</texture>
+					<visible>!String.IsEmpty(ListItem.Property(header)) + !String.IsEmpty(ListItem.Property(foldable)) + !String.IsEmpty(ListItem.Property(collapsed))</visible>
+				</control>
+				<control type="image">
+					<description>Line under a group heading</description>
+					<left>0</left>
+					<top>66</top>
+					<width>1180</width>
+					<height>2</height>
+					<texture colordiffuse="FF3C4450">white.png</texture>
+					<visible>!String.IsEmpty(ListItem.Property(header))</visible>
+				</control>
+			</focusedlayout>
+		</control>
+		<control type="scrollbar" id="60">
+			<description>The list's scroll bar, shown only when the list has more rows than fit</description>
+			<left>1230</left>
+			<top>100</top>
+			<width>12</width>
+			<height>720</height>
+			<orientation>vertical</orientation>
+			<showonepage>false</showonepage>
+			<onleft>50</onleft>
+			<onright>9000</onright>
+			<texturesliderbackground colordiffuse="FF2E353F">white.png</texturesliderbackground>
+			<texturesliderbar colordiffuse="FF555E6B">white.png</texturesliderbar>
+			<texturesliderbarfocus colordiffuse="FF12B2E7">white.png</texturesliderbarfocus>
+			<textureslidernib></textureslidernib>
+			<textureslidernibfocus></textureslidernibfocus>
+		</control>
+		<control type="grouplist" id="9000">
+			<left>1260</left>
+			<top>100</top>
+			<width>300</width>
+			<height>780</height>
+			<orientation>vertical</orientation>
+			<itemgap>10</itemgap>
+			<onleft>50</onleft>
+			<onright>50</onright>
+			<control type="button" id="10">
+				<width>300</width>
+				<height>70</height>
+				<font>font13</font>
+				<align>center</align>
+				<aligny>center</aligny>
+				<textcolor>FFDDDDDD</textcolor>
+				<focusedcolor>FFFFFFFF</focusedcolor>
+				<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+				<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+				<label>$ADDON[script.picturelib 30206]</label>
+			</control>
+			<control type="button" id="11">
+				<width>300</width>
+				<height>70</height>
+				<font>font13</font>
+				<align>center</align>
+				<aligny>center</aligny>
+				<textcolor>FFDDDDDD</textcolor>
+				<focusedcolor>FFFFFFFF</focusedcolor>
+				<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+				<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+				<label>$ADDON[script.picturelib 30207]</label>
+			</control>
+			<control type="button" id="12">
+				<width>300</width>
+				<height>70</height>
+				<font>font13</font>
+				<align>center</align>
+				<aligny>center</aligny>
+				<textcolor>FFDDDDDD</textcolor>
+				<focusedcolor>FFFFFFFF</focusedcolor>
+				<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+				<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+				<label>$ADDON[script.picturelib 30208]</label>
+			</control>
+			<control type="button" id="13">
+				<width>300</width>
+				<height>70</height>
+				<font>font13</font>
+				<align>center</align>
+				<aligny>center</aligny>
+				<textcolor>FFDDDDDD</textcolor>
+				<focusedcolor>FFFFFFFF</focusedcolor>
+				<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+				<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+				<label>$ADDON[script.picturelib 30209]</label>
+			</control>
+		</control>
+	</controls>
+</window>

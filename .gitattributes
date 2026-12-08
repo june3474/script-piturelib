@@ -1,0 +1,16 @@
+# Kept out of the add-on package. `git archive` and GitHub's source code zip of a release skip every
+# path marked export-ignore, so users get only the add-on: addon.xml, the entry points, README.md,
+# LICENSE.txt, resources/.
+# A new top-level file or folder that users do not need must be added here; the test
+# tests/unit/test_gitattributes.py fails until it is.
+/.claude export-ignore
+/.specify export-ignore
+/specs export-ignore
+/tests export-ignore
+/tools export-ignore
+/poc export-ignore
+/docs export-ignore
+/AGENTS.md export-ignore
+/pyproject.toml export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore

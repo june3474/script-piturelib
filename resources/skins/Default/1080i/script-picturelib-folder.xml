@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	The smart album manager's folder selection window (task T263b, album-manager-ui.md §4), opened
+	by the path row's value button. At the top the title and, under it, the current location
+	("Picture Sources" at the Source list, else the open folder's path with its front cut so its end
+	stays visible, set by the Python); in the middle the folder list (each row the folder icon or the
+	".." icon, the name, and the item count on the right); below it Select (picks the open folder;
+	disabled at the Source list) and Cancel. Control IDs: ui/common.py FOLDER_*. Written by hand.
+	Looks like script-picturelib-poster.xml and -check.xml: the screen behind is dimmed, and a dark
+	panel with a lighter border, centred on the screen, holds a title bar, the location, the list (on
+	a lighter shade) and the buttons. Text in font13 (Kodi's fallback font). Only the add-on's own
+	white.png in ../media, tinted with colordiffuse; the row icons are the skin's DefaultFolder.png
+	and DefaultFolderBack.png, given by the Python as each item's icon art. The cursor row shows
+	while the focus is on a button (a lighter row with an accent strip), as in the album list.
+	Remote moves: the list's → and ↓ go to Select and its ← to Cancel; Select's ← and ↑ go back to
+	the list, its → and ↓ to Cancel; Cancel's ← goes to Select, its ↑ and → to the list. While
+	Select is disabled it cannot take the focus, and Kodi carries a move to it on with Select's own
+	move in the same direction (CGUIWindow::OnMove): → and ↓ from the list then reach Cancel, ← from
+	Cancel the list. The scroll bar beside the list (pagecontrol) shows only while the list has more
+	rows than fit (showonepage false); no move leads to it, only the mouse drags it.
+-->
+<window>
+	<defaultcontrol always="true">50</defaultcontrol>
+	<coordinates>
+		<left>360</left>
+		<top>180</top>
+	</coordinates>
+	<controls>
+		<control type="image">
+			<description>Dims the whole screen behind the window</description>
+			<left>-360</left>
+			<top>-180</top>
+			<width>1920</width>
+			<height>1080</height>
+			<texture colordiffuse="B0000000">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Border</description>
+			<left>0</left>
+			<top>0</top>
+			<width>1200</width>
+			<height>720</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Panel</description>
+			<left>2</left>
+			<top>2</top>
+			<width>1196</width>
+			<height>716</height>
+			<texture colordiffuse="FF1B1F24">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Title bar</description>
+			<left>2</left>
+			<top>2</top>
+			<width>1196</width>
+			<height>63</height>
+			<texture colordiffuse="FF2A313B">white.png</texture>
+		</control>
+		<control type="image">
+			<description>Title bar separator</description>
+			<left>2</left>
+			<top>65</top>
+			<width>1196</width>
+			<height>2</height>
+			<texture colordiffuse="FF3C4450">white.png</texture>
+		</control>
+		<control type="image">
+			<description>List background, under the list and its scroll bar</description>
+			<left>30</left>
+			<top>125</top>
+			<width>1140</width>
+			<height>490</height>
+			<texture colordiffuse="FF232830">white.png</texture>
+		</control>
+		<control type="label">
+			<left>40</left>
+			<top>9</top>
+			<width>1120</width>
+			<height>50</height>
+			<font>font13</font>
+			<aligny>center</aligny>
+			<textcolor>FFFFFFFF</textcolor>
+			<label>$ADDON[script.picturelib 30371]</label>
+		</control>
+		<control type="label" id="21">
+			<description>The location: "Picture Sources", or the open folder's path, set by the Python</description>
+			<left>40</left>
+			<top>75</top>
+			<width>1120</width>
+			<height>40</height>
+			<font>font13</font>
+			<aligny>center</aligny>
+			<textcolor>FFCCCCCC</textcolor>
+			<label></label>
+		</control>
+		<control type="list" id="50">
+			<description>The folders: ".." first inside a folder, then the subfolders (icon, name, item count)</description>
+			<left>40</left>
+			<top>130</top>
+			<width>1090</width>
+			<height>480</height>
+			<orientation>vertical</orientation>
+			<onleft>42</onleft>
+			<onright>41</onright>
+			<ondown>41</ondown>
+			<pagecontrol>60</pagecontrol>
+			<scrolltime>200</scrolltime>
+			<itemlayout height="60" width="1090">
+				<control type="image">
+					<left>20</left>
+					<top>10</top>
+					<width>40</width>
+					<height>40</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Icon]</texture>
+				</control>
+				<control type="label">
+					<left>80</left>
+					<top>0</top>
+					<width>760</width>
+					<height>56</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFDDDDDD</textcolor>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+				<control type="label">
+					<left>860</left>
+					<top>0</top>
+					<width>210</width>
+					<height>56</height>
+					<font>font13</font>
+					<align>right</align>
+					<aligny>center</aligny>
+					<textcolor>FFAAAAAA</textcolor>
+					<label>$INFO[ListItem.Label2]</label>
+				</control>
+			</itemlayout>
+			<focusedlayout height="60" width="1090">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>1090</width>
+					<height>56</height>
+					<texture colordiffuse="FF12B2E7">white.png</texture>
+					<visible>Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<description>The cursor while a button has the focus: a lighter row</description>
+					<left>0</left>
+					<top>0</top>
+					<width>1090</width>
+					<height>56</height>
+					<texture colordiffuse="FF3C4450">white.png</texture>
+					<visible>!Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<description>The cursor while a button has the focus: a strip at its left edge</description>
+					<left>0</left>
+					<top>0</top>
+					<width>6</width>
+					<height>56</height>
+					<texture colordiffuse="FF12B2E7">white.png</texture>
+					<visible>!Control.HasFocus(50)</visible>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>10</top>
+					<width>40</width>
+					<height>40</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Icon]</texture>
+				</control>
+				<control type="label">
+					<left>80</left>
+					<top>0</top>
+					<width>760</width>
+					<height>56</height>
+					<font>font13</font>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<scroll>true</scroll>
+					<label>$INFO[ListItem.Label]</label>
+				</control>
+				<control type="label">
+					<left>860</left>
+					<top>0</top>
+					<width>210</width>
+					<height>56</height>
+					<font>font13</font>
+					<align>right</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<label>$INFO[ListItem.Label2]</label>
+				</control>
+			</focusedlayout>
+		</control>
+		<control type="scrollbar" id="60">
+			<description>The list's scroll bar, shown only when the list has more rows than fit</description>
+			<left>1146</left>
+			<top>130</top>
+			<width>12</width>
+			<height>480</height>
+			<orientation>vertical</orientation>
+			<showonepage>false</showonepage>
+			<onleft>50</onleft>
+			<onright>41</onright>
+			<texturesliderbackground colordiffuse="FF2E353F">white.png</texturesliderbackground>
+			<texturesliderbar colordiffuse="FF555E6B">white.png</texturesliderbar>
+			<texturesliderbarfocus colordiffuse="FF12B2E7">white.png</texturesliderbarfocus>
+			<textureslidernib />
+			<textureslidernibfocus />
+		</control>
+		<control type="button" id="41">
+			<description>Select: picks the open folder; disabled at the Source list</description>
+			<left>580</left>
+			<top>635</top>
+			<width>330</width>
+			<height>60</height>
+			<onup>50</onup>
+			<onleft>50</onleft>
+			<onright>42</onright>
+			<ondown>42</ondown>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<disabledcolor>FF5A616B</disabledcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$ADDON[script.picturelib 30372]</label>
+		</control>
+		<control type="button" id="42">
+			<description>Cancel: closes without a choice</description>
+			<left>930</left>
+			<top>635</top>
+			<width>230</width>
+			<height>60</height>
+			<onup>50</onup>
+			<onleft>41</onleft>
+			<onright>50</onright>
+			<font>font13</font>
+			<align>center</align>
+			<aligny>center</aligny>
+			<textcolor>FFDDDDDD</textcolor>
+			<focusedcolor>FFFFFFFF</focusedcolor>
+			<texturefocus colordiffuse="FF12B2E7">white.png</texturefocus>
+			<texturenofocus colordiffuse="FF2E353F">white.png</texturenofocus>
+			<label>$ADDON[script.picturelib 30002]</label>
+		</control>
+	</controls>
+</window>

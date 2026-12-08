@@ -1,0 +1,403 @@
+"""Schema version 1: tables, indexes, triggers, views and the system albums (data-model §3, §4).
+
+Later versions are steps on top of it: version 2 adds ``smart_condition.joiner``, version 3
+``picture.file_size``, version 4 the ``path`` category of ``smart_category`` (data-model §7).
+
+Only SQLite 3.31 features are used (research R2): no ``STRICT``, ``RETURNING`` or JSON operators.
+Statements run one by one through ``execute``: ``executescript`` would commit the caller's
+transaction first.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+
+from ..domain import times
+
+# PRD §7.6, in the order of its table. Public IDs never change meaning and are never reused.
+SYSTEM_ALBUMS: tuple[str, ...] = (
+    "system.all-pictures",
+    "system.all-videos",
+    "system.all-media",
+    "system.recently-added",
+    "system.random",
+)
+SYSTEM_DEF_VERSION = 1
+
+_FOLDER_COLUMNS = ", ".join(f"folder{n} TEXT, folder{n}_cmp TEXT" for n in range(1, 6))
+
+_TABLES = (
+    f"""
+    CREATE TABLE picture (
+        id INTEGER PRIMARY KEY,
+        identity_key TEXT NOT NULL,
+        source_root TEXT NOT NULL,
+        rel_path TEXT NOT NULL,
+        parent_key TEXT NOT NULL,
+        file_name TEXT NOT NULL,
+        extension TEXT NOT NULL,
+        media_type TEXT NOT NULL CHECK (media_type IN ('image', 'video')),
+        added_at TEXT NOT NULL,
+        file_mtime TEXT,
+        {_FOLDER_COLUMNS},
+        last_folder TEXT NOT NULL,
+        last_folder_cmp TEXT NOT NULL,
+        path_sort TEXT NOT NULL,
+        name_sort TEXT NOT NULL,
+        taken_at TEXT,
+        rep_date TEXT GENERATED ALWAYS AS (COALESCE(taken_at, added_at)) VIRTUAL,
+        orientation INTEGER CHECK (orientation BETWEEN 1 AND 8),
+        width INTEGER CHECK (width > 0),
+        height INTEGER CHECK (height > 0),
+        latitude REAL CHECK (latitude BETWEEN -90 AND 90),
+        longitude REAL CHECK (longitude BETWEEN -180 AND 180),
+        country TEXT,
+        city TEXT,
+        country_cmp TEXT,
+        city_cmp TEXT,
+        location_state INTEGER NOT NULL CHECK (location_state IN (0, 1, 2)),
+        UNIQUE (source_root, identity_key)
+    )
+    """,
+    """
+    CREATE TABLE album (
+        id INTEGER PRIMARY KEY,
+        public_id TEXT NOT NULL UNIQUE,
+        type TEXT NOT NULL CHECK (type IN ('system', 'standard', 'smart')),
+        name TEXT,
+        name_key TEXT,
+        created_at TEXT NOT NULL,
+        modified_at TEXT NOT NULL,
+        poster_picture_id INTEGER REFERENCES picture (id) ON DELETE SET NULL,
+        system_def_version INTEGER,
+        CHECK ((type = 'system') = (name IS NULL)),
+        CHECK ((name IS NULL) = (name_key IS NULL)),
+        CHECK (type <> 'system' OR system_def_version IS NOT NULL)
+    )
+    """,
+    """
+    CREATE TABLE album_member (
+        album_id INTEGER NOT NULL REFERENCES album (id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        picture_id INTEGER REFERENCES picture (id) ON DELETE CASCADE,
+        folder_path TEXT,
+        member_album_id INTEGER REFERENCES album (id) ON DELETE CASCADE,
+        PRIMARY KEY (album_id, position),
+        UNIQUE (album_id, picture_id),
+        UNIQUE (album_id, folder_path),
+        UNIQUE (album_id, member_album_id),
+        CHECK (
+            (picture_id IS NOT NULL) + (folder_path IS NOT NULL) + (member_album_id IS NOT NULL)
+            = 1
+        )
+    )
+    """,
+    """
+    CREATE TABLE smart_album (
+        album_id INTEGER PRIMARY KEY REFERENCES album (id) ON DELETE CASCADE,
+        sort_field TEXT NOT NULL DEFAULT 'taken_at'
+            CHECK (sort_field IN ('file_name', 'path', 'added_at', 'taken_at', 'random')),
+        sort_dir TEXT DEFAULT 'asc' CHECK (
+            CASE WHEN sort_field = 'random' THEN sort_dir IS NULL
+            ELSE sort_dir IS NOT NULL AND sort_dir IN ('asc', 'desc') END
+        ),
+        limit_count INTEGER CHECK (limit_count BETWEEN 1 AND 10000)
+    )
+    """,
+    """
+    CREATE TABLE smart_category (
+        album_id INTEGER NOT NULL REFERENCES smart_album (album_id) ON DELETE CASCADE,
+        category TEXT NOT NULL
+            CHECK (category IN ('media', 'date', 'place', 'folder', 'album')),
+        position INTEGER NOT NULL CHECK (
+            position = CASE category
+                WHEN 'media' THEN 0 WHEN 'date' THEN 1 WHEN 'place' THEN 2
+                WHEN 'folder' THEN 3 WHEN 'album' THEN 4 END
+        ),
+        joiner TEXT NOT NULL CHECK (joiner IN ('and', 'or')),
+        open_parens INTEGER NOT NULL DEFAULT 0 CHECK (open_parens BETWEEN 0 AND 4),
+        close_parens INTEGER NOT NULL DEFAULT 0 CHECK (close_parens BETWEEN 0 AND 4),
+        PRIMARY KEY (album_id, category)
+    )
+    """,
+    """
+    CREATE TABLE smart_condition (
+        id INTEGER PRIMARY KEY,
+        album_id INTEGER NOT NULL,
+        category TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        field TEXT NOT NULL,
+        op TEXT NOT NULL,
+        value TEXT,
+        ref_album_id INTEGER REFERENCES album (id) ON DELETE CASCADE,
+        FOREIGN KEY (album_id, category)
+            REFERENCES smart_category (album_id, category) ON DELETE CASCADE,
+        CHECK ((category = 'album') = (ref_album_id IS NOT NULL))
+    )
+    """,
+    """
+    CREATE TABLE exclusion_path (
+        identity_key TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('file', 'folder')),
+        added_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE write_job (
+        id INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL,
+        label TEXT NOT NULL,
+        session TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (
+            status IN ('queued', 'running', 'succeeded', 'failed', 'cancelled', 'discarded')
+        ),
+        requested_at TEXT NOT NULL,
+        started_at TEXT,
+        finished_at TEXT,
+        error TEXT
+    )
+    """,
+)
+
+_PICTURE_INDEXES = (
+    ("identity_key",),
+    ("source_root",),
+    ("parent_key",),
+    ("path_sort",),
+    ("media_type", "rep_date"),
+    ("added_at",),
+    ("taken_at",),
+    ("folder1_cmp",),
+    ("folder2_cmp",),
+    ("folder3_cmp",),
+    ("folder4_cmp",),
+    ("folder5_cmp",),
+    ("last_folder_cmp",),
+    ("country_cmp", "city_cmp"),
+)
+
+_INDEXES = tuple(
+    f"CREATE INDEX picture_{'_'.join(columns)} ON picture ({', '.join(columns)})"
+    for columns in _PICTURE_INDEXES
+) + (
+    "CREATE UNIQUE INDEX album_name_key ON album (name_key) WHERE name_key IS NOT NULL",
+    "CREATE INDEX write_job_status_id ON write_job (status, id)",
+)
+
+
+def _trigger(name: str, table: str, event: str, when: str, message: str) -> str:
+    """Build a trigger that refuses a row change.
+
+    Args:
+        name: The trigger name.
+        table: The table it guards.
+        event: ``INSERT`` or ``UPDATE OF <columns>``.
+        when: The condition, over ``NEW``, under which the change is refused.
+        message: The error message.
+
+    Returns:
+        The ``CREATE TRIGGER`` statement.
+    """
+    return (
+        f"CREATE TRIGGER {name} BEFORE {event} ON {table} WHEN {when}"
+        f" BEGIN SELECT RAISE(ABORT, '{message}'); END"
+    )
+
+
+_MEMBER_HOLDER = "(SELECT type FROM album WHERE id = NEW.album_id) IS NOT 'standard'"
+_MEMBER_ALBUM = (
+    "NEW.member_album_id IS NOT NULL AND (NEW.member_album_id = NEW.album_id"
+    " OR (SELECT type FROM album WHERE id = NEW.member_album_id) NOT IN ('standard', 'smart'))"
+)
+_SMART_HOLDER = "(SELECT type FROM album WHERE id = NEW.album_id) IS NOT 'smart'"
+
+_TRIGGERS = (
+    _trigger(
+        "album_member_holder_insert",
+        "album_member",
+        "INSERT",
+        _MEMBER_HOLDER,
+        "members belong to standard albums",
+    ),
+    _trigger(
+        "album_member_holder_update",
+        "album_member",
+        "UPDATE OF album_id",
+        _MEMBER_HOLDER,
+        "members belong to standard albums",
+    ),
+    _trigger(
+        "album_member_album_insert",
+        "album_member",
+        "INSERT",
+        _MEMBER_ALBUM,
+        "a member album is another standard or smart album",
+    ),
+    _trigger(
+        "album_member_album_update",
+        "album_member",
+        "UPDATE OF album_id, member_album_id",
+        _MEMBER_ALBUM,
+        "a member album is another standard or smart album",
+    ),
+    _trigger(
+        "smart_album_holder_insert",
+        "smart_album",
+        "INSERT",
+        _SMART_HOLDER,
+        "smart definitions belong to smart albums",
+    ),
+    _trigger(
+        "smart_album_holder_update",
+        "smart_album",
+        "UPDATE OF album_id",
+        _SMART_HOLDER,
+        "smart definitions belong to smart albums",
+    ),
+)
+
+_PICTURE_VIEW_COLUMNS = (
+    "id, identity_key, source_root, rel_path, parent_key, file_name, extension, media_type,"
+    f" added_at, file_mtime, {', '.join(f'folder{n}' for n in range(1, 6))}, last_folder,"
+    " taken_at, rep_date, orientation, width, height, latitude, longitude, country, city"
+)
+_VIEWS = (f"CREATE VIEW picture_view AS SELECT {_PICTURE_VIEW_COLUMNS} FROM picture",)
+
+
+def create_v1(conn: sqlite3.Connection) -> None:
+    """Create schema version 1 in an empty database and add the system albums.
+
+    Migration step 0 → 1: runs inside the caller's transaction and does not commit.
+
+    Args:
+        conn: The connection holding the write lock.
+    """
+    for statement in _TABLES + _INDEXES + _TRIGGERS + _VIEWS:
+        conn.execute(statement)
+    now = times.now_local()
+    conn.executemany(
+        "INSERT INTO album (public_id, type, created_at, modified_at, system_def_version)"
+        " VALUES (?, 'system', ?, ?, ?)",
+        [(public_id, now, now, SYSTEM_DEF_VERSION) for public_id in SYSTEM_ALBUMS],
+    )
+
+
+def add_condition_joiner(conn: sqlite3.Connection) -> None:
+    """Add ``smart_condition.joiner``, the per-condition AND/OR (data-model §7, 2026-12-01).
+
+    Migration step 1 → 2: existing conditions become ``and``, which they always meant. Runs inside
+    the caller's transaction and does not commit.
+
+    Args:
+        conn: The connection holding the write lock.
+    """
+    conn.execute(
+        "ALTER TABLE smart_condition ADD COLUMN"
+        " joiner TEXT NOT NULL DEFAULT 'and' CHECK (joiner IN ('and', 'or'))"
+    )
+
+
+def add_file_size(conn: sqlite3.Connection) -> None:
+    """Add ``picture.file_size``, the listed size in bytes, to the table and its view (T252).
+
+    Migration step 2 → 3: existing records get ``NULL`` (unknown); the next scan fills it from the
+    folder listing without reading the files. Runs inside the caller's transaction and does not
+    commit.
+
+    Args:
+        conn: The connection holding the write lock.
+    """
+    conn.execute("ALTER TABLE picture ADD COLUMN file_size INTEGER CHECK (file_size >= 0)")
+    conn.execute("DROP VIEW picture_view")
+    conn.execute(
+        f"CREATE VIEW picture_view AS SELECT {_PICTURE_VIEW_COLUMNS}, file_size FROM picture"
+    )
+
+
+# Version 4 (T260): ``smart_category`` takes ``path`` at position 5; ``smart_condition`` is the
+# version 2 table, rebuilt with it.
+_SMART_CATEGORY_V4 = """
+    CREATE TABLE smart_category (
+        album_id INTEGER NOT NULL REFERENCES smart_album (album_id) ON DELETE CASCADE,
+        category TEXT NOT NULL
+            CHECK (category IN ('media', 'date', 'place', 'folder', 'album', 'path')),
+        position INTEGER NOT NULL CHECK (
+            position = CASE category
+                WHEN 'media' THEN 0 WHEN 'date' THEN 1 WHEN 'place' THEN 2
+                WHEN 'folder' THEN 3 WHEN 'album' THEN 4 WHEN 'path' THEN 5 END
+        ),
+        joiner TEXT NOT NULL CHECK (joiner IN ('and', 'or')),
+        open_parens INTEGER NOT NULL DEFAULT 0 CHECK (open_parens BETWEEN 0 AND 4),
+        close_parens INTEGER NOT NULL DEFAULT 0 CHECK (close_parens BETWEEN 0 AND 4),
+        PRIMARY KEY (album_id, category)
+    )
+    """
+_SMART_CONDITION_V4 = """
+    CREATE TABLE smart_condition (
+        id INTEGER PRIMARY KEY,
+        album_id INTEGER NOT NULL,
+        category TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        field TEXT NOT NULL,
+        op TEXT NOT NULL,
+        value TEXT,
+        ref_album_id INTEGER REFERENCES album (id) ON DELETE CASCADE,
+        joiner TEXT NOT NULL DEFAULT 'and' CHECK (joiner IN ('and', 'or')),
+        FOREIGN KEY (album_id, category)
+            REFERENCES smart_category (album_id, category) ON DELETE CASCADE,
+        CHECK ((category = 'album') = (ref_album_id IS NOT NULL))
+    )
+    """
+_CATEGORY_COLUMNS = "album_id, category, position, joiner, open_parens, close_parens"
+_CONDITION_COLUMNS = "id, album_id, category, seq, field, op, value, ref_album_id, joiner"
+
+
+def add_path_category(conn: sqlite3.Connection) -> None:
+    """Let ``smart_category`` hold the ``path`` category at position 5 (data-model §7, T260).
+
+    Migration step 3 → 4. SQLite cannot change a CHECK, so both smart tables are rebuilt. The
+    connection keeps its foreign keys on (the pragma cannot change inside the transaction): the
+    rows are copied aside to temporary tables, the old child table is dropped before its parent
+    so no drop deletes rows through a cascade, the tables are created anew under their own names
+    and the rows copied back unchanged (condition IDs included). Each smart album gets an empty
+    ``path`` category. Neither table has an index or trigger of its own to recreate. Runs inside
+    the caller's transaction and does not commit.
+
+    Args:
+        conn: The connection holding the write lock.
+    """
+    conn.execute("CREATE TEMP TABLE category_v3 AS SELECT * FROM main.smart_category")
+    conn.execute("CREATE TEMP TABLE condition_v3 AS SELECT * FROM main.smart_condition")
+    conn.execute("DROP TABLE main.smart_condition")
+    conn.execute("DROP TABLE main.smart_category")
+    conn.execute(_SMART_CATEGORY_V4)
+    conn.execute(_SMART_CONDITION_V4)
+    conn.execute(
+        f"INSERT INTO main.smart_category ({_CATEGORY_COLUMNS})"
+        f" SELECT {_CATEGORY_COLUMNS} FROM temp.category_v3"
+    )
+    conn.execute(
+        f"INSERT INTO main.smart_category ({_CATEGORY_COLUMNS})"
+        " SELECT album_id, 'path', 5, 'and', 0, 0 FROM main.smart_album"
+    )
+    conn.execute(
+        f"INSERT INTO main.smart_condition ({_CONDITION_COLUMNS})"
+        f" SELECT {_CONDITION_COLUMNS} FROM temp.condition_v3"
+    )
+    conn.execute("DROP TABLE temp.condition_v3")
+    conn.execute("DROP TABLE temp.category_v3")
+
+
+def add_member_indexes(conn: sqlite3.Connection) -> None:
+    """Index ``album_member`` by ``picture_id`` and by ``folder_path`` (T267).
+
+    Migration step 4 → 5. Every earlier index of the table starts with ``album_id``, so each
+    deleted record's ``ON DELETE CASCADE`` and each emptied folder member's lookup in
+    ``pictures.delete_pictures`` scanned the whole table: deleting N records took N² work. Runs
+    inside the caller's transaction and does not commit.
+
+    Args:
+        conn: The connection holding the write lock.
+    """
+    conn.execute("CREATE INDEX album_member_picture_id ON album_member (picture_id)")
+    conn.execute("CREATE INDEX album_member_folder_path ON album_member (folder_path)")

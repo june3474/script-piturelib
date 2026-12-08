@@ -1,0 +1,343 @@
+{
+  "about": [
+    "Kodi Python API names that the Tier 1 fakes provide or the addon uses (tasks T167).",
+    "Every entry was checked in BOTH tags below; 'src' is the file in https://github.com/xbmc/xbmc/blob/<tag>/<src>.",
+    "Grow this list only after checking both tags' sources. A name found in only one tag does not belong here.",
+    "Parameters: Kodi's names in order; a trailing '=' marks an optional one. A list may stop before Kodi's trailing optional parameters.",
+    "constructor null: Kodi gives Python no constructor (non-public first constructor, so tp_new is NULL; tools/codegenerator/Helper.groovy hasHiddenConstructor).",
+    "nokwds: AddonModuleXbmcgui.i sets python:nokwds on the constructor, so Kodi parses it with PyArg_ParseTuple and ignores keyword arguments (xbmc/interfaces/python/PythonSwig.cpp.template).",
+    "Every Kodi class's __init__ is dummy_tp_init (xbmc/interfaces/python/swig.cpp), which ignores all arguments: Kodi checks constructor arguments in __new__ only."
+  ],
+  "tags": ["20.5-Nexus", "21.3-Omega"],
+  "modules": {
+    "xbmc": {
+      "swig": "xbmc/interfaces/swig/AddonModuleXbmc.i",
+      "constants": {
+        "LOGDEBUG": "xbmc/interfaces/legacy/ModuleXbmc.h",
+        "LOGINFO": "xbmc/interfaces/legacy/ModuleXbmc.h",
+        "LOGWARNING": "xbmc/interfaces/legacy/ModuleXbmc.h",
+        "LOGERROR": "xbmc/interfaces/legacy/ModuleXbmc.h",
+        "LOGFATAL": "xbmc/interfaces/legacy/ModuleXbmc.h",
+        "LOGNONE": "xbmc/interfaces/legacy/ModuleXbmc.h",
+        "ISO_639_1": "xbmc/interfaces/legacy/ModuleXbmc.h",
+        "ISO_639_2": "xbmc/interfaces/legacy/ModuleXbmc.h",
+        "ENGLISH_NAME": "xbmc/interfaces/legacy/ModuleXbmc.h"
+      },
+      "functions": {
+        "log": {"params": ["msg", "level="], "src": "xbmc/interfaces/legacy/ModuleXbmc.h"},
+        "executebuiltin": {"params": ["function", "wait="], "src": "xbmc/interfaces/legacy/ModuleXbmc.h"},
+        "executeJSONRPC": {"params": ["jsonrpccommand"], "src": "xbmc/interfaces/legacy/ModuleXbmc.h"},
+        "getLanguage": {"params": ["format=", "region="], "src": "xbmc/interfaces/legacy/ModuleXbmc.h"},
+        "getInfoLabel": {"params": ["cLine"], "src": "xbmc/interfaces/legacy/ModuleXbmc.h"},
+        "getRegion": {"params": ["id"], "src": "xbmc/interfaces/legacy/ModuleXbmc.h"},
+        "getCondVisibility": {"params": ["condition"], "src": "xbmc/interfaces/legacy/ModuleXbmc.h"}
+      },
+      "classes": {
+        "Monitor": {
+          "src": "xbmc/interfaces/legacy/Monitor.h",
+          "base": null,
+          "constructor": [],
+          "methods": {
+            "onSettingsChanged": [],
+            "waitForAbort": ["timeout="],
+            "abortRequested": []
+          }
+        },
+        "InfoTagPicture": {
+          "src": "xbmc/interfaces/legacy/InfoTagPicture.h",
+          "note": "In module xbmc (namespace XBMCAddon::xbmc, %include in AddonModuleXbmc.i), not xbmcgui.",
+          "base": null,
+          "constructor": ["offscreen="],
+          "methods": {
+            "setResolution": ["width", "height"],
+            "setDateTimeTaken": ["datetimetaken"]
+          }
+        }
+      }
+    },
+    "xbmcaddon": {
+      "swig": "xbmc/interfaces/swig/AddonModuleXbmcaddon.i",
+      "constants": {},
+      "functions": {},
+      "classes": {
+        "Addon": {
+          "src": "xbmc/interfaces/legacy/Addon.h",
+          "base": null,
+          "constructor": ["id="],
+          "methods": {
+            "getLocalizedString": ["id"],
+            "getSetting": ["id"],
+            "getSettingBool": ["id"],
+            "getSettingInt": ["id"],
+            "getSettingString": ["id"],
+            "setSetting": ["id", "value"],
+            "setSettingBool": ["id", "value"],
+            "setSettingInt": ["id", "value"],
+            "setSettingString": ["id", "value"],
+            "openSettings": [],
+            "getAddonInfo": ["id"]
+          }
+        }
+      }
+    },
+    "xbmcgui": {
+      "swig": "xbmc/interfaces/swig/AddonModuleXbmcgui.i",
+      "constants": {
+        "ACTION_MOVE_UP": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i)",
+        "ACTION_MOVE_DOWN": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i)",
+        "ACTION_PAGE_UP": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i)",
+        "ACTION_PAGE_DOWN": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i)",
+        "ACTION_SELECT_ITEM": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i)",
+        "ACTION_HIGHLIGHT_ITEM": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i)",
+        "ACTION_PREVIOUS_MENU": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i)",
+        "ACTION_PAUSE": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i)",
+        "REMOTE_0": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i); no ACTION_ prefix",
+        "REMOTE_1": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i); no ACTION_ prefix",
+        "REMOTE_2": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i); no ACTION_ prefix",
+        "REMOTE_3": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i); no ACTION_ prefix",
+        "REMOTE_4": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i); no ACTION_ prefix",
+        "REMOTE_5": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i); no ACTION_ prefix",
+        "REMOTE_6": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i); no ACTION_ prefix",
+        "REMOTE_7": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i); no ACTION_ prefix",
+        "REMOTE_8": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i); no ACTION_ prefix",
+        "REMOTE_9": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i); no ACTION_ prefix",
+        "ACTION_NAV_BACK": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i)",
+        "ACTION_CONTEXT_MENU": "xbmc/input/actions/ActionIDs.h (exported by %include in AddonModuleXbmcgui.i)",
+        "DLG_YESNO_NO_BTN": "xbmc/interfaces/legacy/Dialog.h",
+        "DLG_YESNO_YES_BTN": "xbmc/interfaces/legacy/Dialog.h",
+        "INPUT_ALPHANUM": "xbmc/interfaces/legacy/ModuleXbmcgui.h"
+      },
+      "functions": {
+        "getCurrentWindowId": {"params": [], "src": "xbmc/interfaces/legacy/ModuleXbmcgui.h"}
+      },
+      "classes": {
+        "Window": {
+          "src": "xbmc/interfaces/legacy/Window.h",
+          "base": null,
+          "constructor": ["existingWindowId="],
+          "nokwds": true,
+          "methods": {
+            "getProperty": ["key"],
+            "setProperty": ["key", "value"],
+            "clearProperty": ["key"],
+            "clearProperties": [],
+            "doModal": [],
+            "close": [],
+            "getControl": ["iControlId"],
+            "setFocusId": ["iControlId"],
+            "getFocusId": [],
+            "onInit": [],
+            "onAction": ["action"],
+            "onClick": ["controlId"]
+          }
+        },
+        "WindowXMLDialog": {
+          "src": "xbmc/interfaces/legacy/WindowXML.h",
+          "note": "C++ base is WindowXML (base Window); its own methods are not used. Unlike WindowXML, the constructor has no isMedia.",
+          "base": "Window",
+          "constructor": ["xmlFilename", "scriptPath", "defaultSkin=", "defaultRes="],
+          "nokwds": true,
+          "methods": {}
+        },
+        "Dialog": {
+          "src": "xbmc/interfaces/legacy/Dialog.h",
+          "base": null,
+          "constructor": [],
+          "nokwds": true,
+          "methods": {
+            "ok": ["heading", "message"],
+            "yesno": ["heading", "message", "nolabel=", "yeslabel=", "autoclose=", "defaultbutton="],
+            "yesnocustom": ["heading", "message", "customlabel", "nolabel=", "yeslabel=", "autoclose=", "defaultbutton="],
+            "select": ["heading", "list", "autoclose=", "preselect=", "useDetails="],
+            "multiselect": ["heading", "options", "autoclose=", "preselect=", "useDetails="],
+            "input": ["heading", "defaultt=", "type=", "option=", "autoclose="],
+            "browse": ["type", "heading", "shares", "mask=", "useThumbs=", "treatAsFolder=", "defaultt=", "enableMultiple="],
+            "notification": ["heading", "message", "icon=", "time=", "sound="],
+            "contextmenu": ["list"]
+          }
+        },
+        "DialogProgress": {
+          "src": "xbmc/interfaces/legacy/Dialog.h",
+          "base": null,
+          "constructor": [],
+          "methods": {
+            "create": ["heading", "message="],
+            "update": ["percent", "message="],
+            "iscanceled": [],
+            "close": []
+          }
+        },
+        "DialogProgressBG": {
+          "src": "xbmc/interfaces/legacy/Dialog.h",
+          "base": null,
+          "constructor": [],
+          "methods": {
+            "create": ["heading", "message="],
+            "update": ["percent=", "heading=", "message="],
+            "isFinished": [],
+            "close": []
+          }
+        },
+        "ListItem": {
+          "src": "xbmc/interfaces/legacy/ListItem.h",
+          "base": null,
+          "constructor": ["label=", "label2=", "path=", "offscreen="],
+          "methods": {
+            "getLabel": [],
+            "setLabel": ["label"],
+            "getLabel2": [],
+            "setLabel2": ["label"],
+            "getPath": [],
+            "setPath": ["path"],
+            "setArt": ["dictionary"],
+            "getArt": ["key"],
+            "setProperty": ["key", "value"],
+            "getProperty": ["key"],
+            "select": ["selected"],
+            "isSelected": [],
+            "getPictureInfoTag": [],
+            "setInfo": ["type", "infoLabels"]
+          }
+        },
+        "Action": {
+          "src": "xbmc/interfaces/legacy/Window.h",
+          "note": "Action() takes no arguments; Kodi builds actions with the id internally (Action(const CAction&) is #ifndef SWIG). Default id -1.",
+          "base": null,
+          "constructor": [],
+          "methods": {
+            "getId": [],
+            "getButtonCode": []
+          }
+        },
+        "Control": {
+          "src": "xbmc/interfaces/legacy/Control.h",
+          "note": "Control() is protected.",
+          "base": null,
+          "constructor": null,
+          "methods": {
+            "getId": [],
+            "setEnabled": ["enabled"],
+            "setVisible": ["visible"]
+          }
+        },
+        "ControlLabel": {
+          "src": "xbmc/interfaces/legacy/Control.h",
+          "base": "Control",
+          "constructor": ["x", "y", "width", "height", "label"],
+          "methods": {
+            "getLabel": [],
+            "setLabel": ["label=", "font=", "textColor=", "disabledColor=", "shadowColor=", "focusedColor=", "label2="]
+          }
+        },
+        "ControlButton": {
+          "src": "xbmc/interfaces/legacy/Control.h",
+          "base": "Control",
+          "constructor": ["x", "y", "width", "height", "label"],
+          "methods": {
+            "getLabel": [],
+            "setLabel": ["label=", "font=", "textColor=", "disabledColor=", "shadowColor=", "focusedColor=", "label2="]
+          }
+        },
+        "ControlRadioButton": {
+          "src": "xbmc/interfaces/legacy/Control.h",
+          "note": "Has setLabel but no getLabel.",
+          "base": "Control",
+          "constructor": ["x", "y", "width", "height", "label"],
+          "methods": {
+            "setLabel": ["label=", "font=", "textColor=", "disabledColor=", "shadowColor=", "focusedColor=", "label2="],
+            "setSelected": ["selected"],
+            "isSelected": []
+          }
+        },
+        "ControlFadeLabel": {
+          "src": "xbmc/interfaces/legacy/Control.h",
+          "note": "No setLabel or getLabel. addLabel and reset send GUI_MSG_LABEL_ADD and GUI_MSG_LABEL_RESET (legacy/Control.cpp); Window.cpp gives it for a fadelabel of the XML (T175).",
+          "base": "Control",
+          "constructor": ["x", "y", "width", "height", "font=", "textColor=", "_alignment="],
+          "methods": {
+            "addLabel": ["label"],
+            "reset": []
+          }
+        },
+        "ControlImage": {
+          "src": "xbmc/interfaces/legacy/Control.h",
+          "base": "Control",
+          "constructor": ["x", "y", "width", "height", "filename"],
+          "methods": {
+            "setImage": ["imageFilename", "useCache="]
+          }
+        },
+        "ControlList": {
+          "src": "xbmc/interfaces/legacy/Control.h",
+          "note": "addItems(items) adds every item with addItem(item, false), then sends one GUI_MSG_LABEL_BIND (sendLabelBind) for the whole list (legacy/Control.cpp, both tags; T179).",
+          "base": "Control",
+          "constructor": ["x", "y", "width", "height"],
+          "methods": {
+            "addItem": ["item", "sendMessage="],
+            "addItems": ["items"],
+            "reset": [],
+            "size": [],
+            "getListItem": ["index"],
+            "selectItem": ["item"],
+            "getSelectedPosition": [],
+            "getSelectedItem": []
+          }
+        }
+      }
+    },
+    "xbmcplugin": {
+      "swig": "xbmc/interfaces/swig/AddonModuleXbmcplugin.i",
+      "constants": {},
+      "functions": {
+        "addDirectoryItem": {"params": ["handle", "url", "listitem", "isFolder=", "totalItems="], "src": "xbmc/interfaces/legacy/ModuleXbmcplugin.h"},
+        "addDirectoryItems": {"params": ["handle", "items", "totalItems="], "src": "xbmc/interfaces/legacy/ModuleXbmcplugin.h"},
+        "endOfDirectory": {"params": ["handle", "succeeded=", "updateListing=", "cacheToDisc="], "src": "xbmc/interfaces/legacy/ModuleXbmcplugin.h"},
+        "setContent": {"params": ["handle", "content"], "src": "xbmc/interfaces/legacy/ModuleXbmcplugin.h"},
+        "setPluginCategory": {"params": ["handle", "category"], "src": "xbmc/interfaces/legacy/ModuleXbmcplugin.h"},
+        "addSortMethod": {"params": ["handle", "sortMethod", "labelMask=", "label2Mask="], "src": "xbmc/interfaces/legacy/ModuleXbmcplugin.h"}
+      },
+      "classes": {}
+    },
+    "xbmcvfs": {
+      "swig": "xbmc/interfaces/swig/AddonModuleXbmcvfs.i",
+      "constants": {},
+      "functions": {
+        "translatePath": {"params": ["path"], "src": "xbmc/interfaces/legacy/ModuleXbmcvfs.h"},
+        "exists": {"params": ["path"], "src": "xbmc/interfaces/legacy/ModuleXbmcvfs.h"},
+        "listdir": {"params": ["path"], "src": "xbmc/interfaces/legacy/ModuleXbmcvfs.h"},
+        "mkdirs": {"params": ["path"], "src": "xbmc/interfaces/legacy/ModuleXbmcvfs.h"},
+        "delete": {"params": ["file"], "src": "xbmc/interfaces/legacy/ModuleXbmcvfs.h (C++ deleteFile, %rename(\"delete\") in AddonModuleXbmcvfs.i)"},
+        "rename": {"params": ["file", "newFile"], "src": "xbmc/interfaces/legacy/ModuleXbmcvfs.h"}
+      },
+      "classes": {
+        "File": {
+          "src": "xbmc/interfaces/legacy/File.h",
+          "note": "Also __enter__ and __exit__ (File.h; __exit__ has no parameters, so Kodi ignores the with-statement's arguments).",
+          "base": null,
+          "constructor": ["filepath", "mode="],
+          "methods": {
+            "read": ["numBytes="],
+            "readBytes": ["numBytes="],
+            "write": ["buffer"],
+            "size": [],
+            "seek": ["seekBytes", "iWhence="],
+            "tell": [],
+            "close": []
+          }
+        },
+        "Stat": {
+          "src": "xbmc/interfaces/legacy/Stat.h",
+          "note": "st_mtime is C++ mtime, renamed by %rename(\"st_mtime\") in AddonModuleXbmcvfs.i.",
+          "base": null,
+          "constructor": ["path"],
+          "methods": {
+            "st_size": [],
+            "st_mtime": [],
+            "st_dev": [],
+            "st_ino": []
+          }
+        }
+      }
+    }
+  }
+}

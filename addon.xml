@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="script.picturelib" name="PictureLib" version="0.1.0" provider-name="dks">
+  <requires>
+    <!-- Kodi 20 (Nexus) provides xbmc.python 3.0.1 (research R20). -->
+    <import addon="xbmc.python" version="3.0.1"/>
+  </requires>
+  <extension point="xbmc.python.script" library="default.py">
+    <provides>image</provides>
+  </extension>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <!-- <provides>image</provides> -->
+  </extension>
+  <extension point="xbmc.service" library="service.py"/>
+  <extension point="kodi.context.item">
+    <menu id="kodi.core.main">
+      <!-- "Recursive slideshow(PictureLib)" (tasks T109, research R11). An infobool cannot read
+           add-on settings, so the service copies the one menu setting to a Home window property
+           that the item reads.
+           One item only: Kodi drops a second item with the same menu, library and args at load
+           time (ContextMenuManager ReloadAddonItems, CContextMenuItem::operator==).
+           It shows for a PictureLib album item and for a Picture Source folder: PictureLib's own
+           plug-in items carry picturelib.kind, a Source folder does not. -->
+      <item library="context_slideshow.py">
+        <label>30420</label>
+        <visible>String.IsEqual(Window(Home).Property(PictureLib.Menu.Slideshow),true) + Window.IsActive(pictures) + [String.IsEqual(ListItem.Property(picturelib.kind),album) | [ListItem.IsFolder + !ListItem.IsParentFolder + String.IsEmpty(ListItem.Property(picturelib.kind))]]</visible>
+      </item>
+      <!-- "PictureLib...": a folder or a picture file in the Pictures window, not ".." (research R20).
+           Kodi has no picture-file infobool, so the extensions the scan registers are listed;
+           String.IsEqual ignores case. -->
+      <item library="context_library.py">
+        <label>30107</label>
+        <visible>Window.IsActive(pictures) + !ListItem.IsParentFolder + [ListItem.IsFolder | String.IsEqual(ListItem.FileExtension,jpg) | String.IsEqual(ListItem.FileExtension,jpeg) | String.IsEqual(ListItem.FileExtension,png) | String.IsEqual(ListItem.FileExtension,gif) | String.IsEqual(ListItem.FileExtension,bmp) | String.IsEqual(ListItem.FileExtension,mov) | String.IsEqual(ListItem.FileExtension,mp4) | String.IsEqual(ListItem.FileExtension,mkv)]</visible>
+      </item>
+    </menu>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Photo and video clip library with albums for Kodi picture sources</summary>
+    <summary lang="ko_KR">Kodi 사진 소스의 사진·비디오 클립 라이브러리와 앨범</summary>
+    <description lang="en_GB">PictureLib keeps its own library of the photos and video clips in your picture sources. Browse them by folder, date, and place, organise them into standard and smart albums, and play folders and albums as recursive slideshows. Your original files are never changed. Place names come from GeoNames data (https://www.geonames.org/), licensed under CC BY 4.0. The icons (album_dark.png, album_white.png, arrow_add.png, bulb.png, chevron_down.png, chevron_forward.png, poster_auto.png) are Ionicons icons by Ionic ("images-outline", "arrow-forward", "bulb-outline", "chevron-down", "chevron-forward", "color-wand-outline"), licensed under the MIT License (see LICENSE.txt).</description>
+    <description lang="ko_KR">PictureLib은 사진 소스의 사진과 비디오 클립을 자체 라이브러리로 관리합니다. 폴더, 날짜, 장소별로 탐색하고, 표준 앨범과 스마트 앨범으로 정리하고, 폴더와 앨범을 재귀 슬라이드쇼로 재생할 수 있습니다. 원본 파일은 바꾸지 않습니다. 장소 이름은 GeoNames 데이터(https://www.geonames.org/)를 사용하며, 이 데이터는 CC BY 4.0 라이선스를 따릅니다. 아이콘(album_dark.png, album_white.png, arrow_add.png, bulb.png, chevron_down.png, chevron_forward.png, poster_auto.png)은 Ionic의 Ionicons 아이콘("images-outline", "arrow-forward", "bulb-outline", "chevron-down", "chevron-forward", "color-wand-outline")이며 MIT 라이선스를 따릅니다(LICENSE.txt 참조).</description>
+    <license>GPL-2.0-or-later (code); MIT (icons, Ionicons); CC BY 4.0 (place data). Details: LICENSE.txt</license>
+    <platform>all</platform>
+  </extension>
+</addon>

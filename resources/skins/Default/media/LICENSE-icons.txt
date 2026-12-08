@@ -1,0 +1,79 @@
+Images in this folder (resources/skins/Default/media/)
+
+album_dark.png
+  The icon "images-outline" of Ionicons by Ionic, version 8.0.13
+  (https://github.com/ionic-team/ionicons, file src/svg/images-outline.svg;
+  https://ionic.io/ionicons).
+  Converted from SVG to PNG on 2026-11-17 (rsvg-convert, 512 pixels wide, transparent
+  background, black); the drawing is not changed. 512 x 512 pixels.
+  License: MIT License, Copyright (c) 2015-present Ionic (http://ionic.io/). The full permission
+  notice is in LICENSE.txt (item 2) and must stay with every copy of this icon.
+  The MIT License covers this icon only, not the code of PictureLib (GPL-2.0-or-later).
+
+album_white.png
+  The same icon as album_dark.png ("images-outline" of Ionicons by Ionic, version 8.0.13,
+  https://github.com/ionic-team/ionicons), with its colour changed from black to white on
+  2026-11-17: the stroke colour of the SVG was replaced, then it was converted to PNG
+  (rsvg-convert, 512 pixels wide, transparent background, white); the drawing is not changed.
+  512 x 512 pixels.
+  License: MIT License, Copyright (c) 2015-present Ionic (http://ionic.io/). The full permission
+  notice is in LICENSE.txt (item 2) and must stay with every copy of this icon.
+  The MIT License covers this icon only, not the code of PictureLib (GPL-2.0-or-later).
+
+arrow_add.png
+  The icon "arrow-forward" of Ionicons by Ionic, version 8.0.13
+  (https://github.com/ionic-team/ionicons, file src/svg/arrow-forward.svg;
+  https://ionic.io/ionicons), with its colour changed from black to white on 2026-11-19: the
+  stroke colour of the SVG was replaced, then it was converted to PNG (rsvg-convert, 512 x 512
+  pixels, transparent background, white); the drawing is not changed. 512 x 512 pixels.
+  License: MIT License, Copyright (c) 2015-present Ionic (http://ionic.io/). The full permission
+  notice is in LICENSE.txt (item 2) and must stay with every copy of this icon.
+  The MIT License covers this icon only, not the code of PictureLib (GPL-2.0-or-later).
+
+bulb.png
+  The icon "bulb-outline" of Ionicons by Ionic, version 8.0.13
+  (https://github.com/ionic-team/ionicons, file src/svg/bulb-outline.svg;
+  https://ionic.io/ionicons), with its colour changed from black to white on 2026-11-21: the
+  stroke colour of the SVG was replaced (stroke:#000 -> stroke:#fff in its five elements), then
+  it was converted to PNG (rsvg-convert, 512 x 512 pixels, transparent background, white); the
+  drawing is not changed. 512 x 512 pixels.
+  License: MIT License, Copyright (c) 2015-present Ionic (http://ionic.io/). The full permission
+  notice is in LICENSE.txt (item 2) and must stay with every copy of this icon.
+  The MIT License covers this icon only, not the code of PictureLib (GPL-2.0-or-later).
+
+chevron_down.png
+  The icon "chevron-down" of Ionicons by Ionic, version 8.0.13
+  (https://github.com/ionic-team/ionicons, file src/svg/chevron-down.svg;
+  https://ionic.io/ionicons), with its colour changed from black to white on 2026-11-21: the
+  stroke colour of the SVG was replaced (stroke:#000 -> stroke:#fff in its single polyline), then
+  it was converted to PNG (rsvg-convert, 512 x 512 pixels, transparent background, white); the
+  drawing is not changed. 512 x 512 pixels.
+  License: MIT License, Copyright (c) 2015-present Ionic (http://ionic.io/). The full permission
+  notice is in LICENSE.txt (item 2) and must stay with every copy of this icon.
+  The MIT License covers this icon only, not the code of PictureLib (GPL-2.0-or-later).
+
+chevron_forward.png
+  The icon "chevron-forward" of Ionicons by Ionic, version 8.0.13
+  (https://github.com/ionic-team/ionicons, file src/svg/chevron-forward.svg;
+  https://ionic.io/ionicons), with its colour changed from black to white on 2026-11-21: the
+  stroke colour of the SVG was replaced (stroke:#000 -> stroke:#fff in its single polyline), then
+  it was converted to PNG (rsvg-convert, 512 x 512 pixels, transparent background, white); the
+  drawing is not changed. 512 x 512 pixels.
+  License: MIT License, Copyright (c) 2015-present Ionic (http://ionic.io/). The full permission
+  notice is in LICENSE.txt (item 2) and must stay with every copy of this icon.
+  The MIT License covers this icon only, not the code of PictureLib (GPL-2.0-or-later).
+
+poster_auto.png
+  The icon "color-wand-outline" of Ionicons by Ionic, version 8.0.13
+  (https://github.com/ionic-team/ionicons, file src/svg/color-wand-outline.svg;
+  https://ionic.io/ionicons), with its colour changed from black to white on 2026-11-19: the
+  stroke colour of the SVG was replaced, and the wand's tip, a filled shape without a colour of
+  its own (black by default), was given the same white fill; then it was converted to PNG
+  (rsvg-convert, 512 x 512 pixels, transparent background, white); the drawing is not changed.
+  512 x 512 pixels.
+  License: MIT License, Copyright (c) 2015-present Ionic (http://ionic.io/). The full permission
+  notice is in LICENSE.txt (item 2) and must stay with every copy of this icon.
+  The MIT License covers this icon only, not the code of PictureLib (GPL-2.0-or-later).
+
+white.png
+  A plain white image made for PictureLib; the windows tint it with colors.

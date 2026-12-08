@@ -1,0 +1,54 @@
+[project]
+name = "script.picturelib"
+version = "0.1.0"
+# Python that runs the development tools, not the addon. The addon's syntax floor (3.8, Kodi 20
+# Nexus) is enforced by ruff `target-version` and mypy `python_version` below. The upper bound
+# follows mypy: the last mypy that accepts `python_version = "3.8"` (1.16.x) supports 3.9-3.13.
+requires-python = ">=3.11,<3.14"
+
+[project.optional-dependencies]
+dev = [
+    # mypy follows `import pytest` into its source; pytest 9 uses `match`, which is a blocking
+    # syntax error under `python_version = "3.8"`.
+    "pytest>=8.3,<9",
+    # 0.17.x keeps `target-version = "py38"`; a minor bump can change rules and formatting.
+    "ruff>=0.17,<0.18",
+    # mypy 1.17 rejects `python_version = "3.8"` ("must be 3.9 or higher").
+    "mypy>=1.13,<1.17",
+    # Unconditional although every supported dev Python has tomllib: mypy checks the 3.8
+    # (`tomli`) branch of the version check in tests/unit/test_project_config.py.
+    "tomli>=2.0,<3",
+]
+
+[tool.ruff]
+target-version = "py38"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "D", "C90"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.mypy]
+strict = true
+python_version = "3.8"
+mypy_path = "tests/fakes:resources/lib"
+files = [
+    "resources/lib",
+    "tests",
+    "default.py",
+    "service.py",
+    "context_library.py",
+    "context_slideshow.py",
+]
+# `mypy --strict .` (the gate) ignores `files` and crawls the tree. poc/ is a gitignored, throwaway
+# PoC addon (ruff skips it through .gitignore; mypy 1.16 cannot).
+exclude = ["^poc/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["resources/lib", "tests/fakes", "."]
