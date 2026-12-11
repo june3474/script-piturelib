@@ -249,9 +249,10 @@ plugin://script.picturelib
 | `/v1/albums?id=<public-id>` | 특정 앨범 또는 앨범 노드. 경로 조건이 **폴더 안에 있음(are in)**인 스마트 앨범은 `/v1/folders?path=`와 같은 목록(하위 폴더, 이어서 사진)을 미디어 유형으로 걸러 돌려줌 |
 | `/v1/albums?name=<name>` | 이름으로 연 사용자 앨범 하나 |
 | `/v1/folders` | 사진 소스 및 폴더 계층 |
-| `/v1/lastfolders` | 직접 상위 폴더 이름별 목록 |
-| `/v1/dates` | 대표 날짜의 연도별 목록 |
-| `/v1/places` | 도시별 목록 |
+| `/v1/lastfolders` | 직접 상위 폴더 이름별로 묶은 사진(이름마다 폴더 하나) |
+| `/v1/dates` | 대표 날짜의 연도별로 묶은 사진(연도마다 폴더 하나) |
+| `/v1/dates?year=<year>` | 대표 날짜가 그해인 사진(네 자리 연도, 예: `year=2024`) |
+| `/v1/places` | 도시별로 묶은 사진(도시마다 폴더 하나) |
 
 - **인자**
 

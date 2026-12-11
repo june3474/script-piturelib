@@ -205,9 +205,10 @@ plugin://script.picturelib
 | `/v1/albums?id=<public-id>` | One album or album node. A smart album whose path condition is **are in** returns the same list as `/v1/folders?path=` (subfolders, then pictures), filtered by its media type |
 | `/v1/albums?name=<name>` | One user album, by its name |
 | `/v1/folders` | Picture sources and their folder hierarchy |
-| `/v1/lastfolders` | The names of the last folders |
-| `/v1/dates` | The years of the pictures' representative dates |
-| `/v1/places` | The cities |
+| `/v1/lastfolders` | Pictures grouped by the name of their last folder, one folder per name |
+| `/v1/dates` | Pictures grouped by the year of their representative date, one folder per year |
+| `/v1/dates?year=<year>` | The pictures whose representative date falls in that year (a four-digit year, for example `year=2024`) |
+| `/v1/places` | Pictures grouped by city, one folder per city |
 
 - **Parameters**
 
