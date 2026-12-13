@@ -40,5 +40,9 @@
     <description lang="ko_KR">PictureLib은 사진 소스의 사진과 비디오 클립을 자체 라이브러리로 관리합니다. 폴더, 날짜, 장소별로 탐색하고, 표준 앨범과 스마트 앨범으로 정리하고, 폴더와 앨범을 재귀 슬라이드쇼로 재생할 수 있습니다. 원본 파일은 바꾸지 않습니다. 장소 이름은 GeoNames 데이터(https://www.geonames.org/)를 사용하며, 이 데이터는 CC BY 4.0 라이선스를 따릅니다. 아이콘(album_dark.png, album_white.png, arrow_add.png, bulb.png, chevron_down.png, chevron_forward.png, poster_auto.png)은 Ionic의 Ionicons 아이콘("images-outline", "arrow-forward", "bulb-outline", "chevron-down", "chevron-forward", "color-wand-outline")이며 MIT 라이선스를 따릅니다(LICENSE.txt 참조).</description>
     <license>GPL-2.0-or-later (code); MIT (icons, Ionicons); CC BY 4.0 (place data). Details: LICENSE.txt</license>
     <platform>all</platform>
+    <source>https://github.com/june3474/script-piturelib</source>
+    <assets>
+        <icon>icon.png</icon>
+    </assets>    
   </extension>
 </addon>
