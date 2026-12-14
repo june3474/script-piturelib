@@ -7,9 +7,9 @@ What each query lists and how it sorts (contracts/external-lookup.md §2):
 - Pictures of a folder: directly in it, or at any depth, in natural path order.
 - Last folders: grouped by ``last_folder_cmp`` (NFC, case-folded), named by the first spelling in
   natural path order (in NFC), sorted by name naturally. Their pictures: natural path order.
-- Years: the years of the representative date (``rep_date``: capture time, else the time it was
-  added) descending; there is no "no date" bucket (PRD §7.6.1). Pictures of a year:
-  representative date descending.
+- Years: the years of the representative date (``rep_date``: the valid capture time, else the
+  earlier of the valid file time and the time it was added; PRD §7.2) descending; there is no
+  "no date" bucket (PRD §7.6.1). Pictures of a year: representative date descending.
 - Cities: one folder per (country, city) of the records that have both, sorted by city name then
   country name; same-named cities of different countries are marked ambiguous. No country level,
   no "no city" bucket. Pictures of a city: representative date descending.
@@ -436,7 +436,9 @@ def _dated(conn: sqlite3.Connection) -> dict[str, int]:
     """Add pictures of 2024, 2023 (one in its last second) and 2022 by representative date.
 
     ``d.jpg`` has no capture time: its representative date is its ``added_at`` of 2022. ``e.mp4``
-    is a video clip of 2024. The other records keep the builder's ``added_at`` of 2024-01-01.
+    is a video clip of 2024. ``a.jpg`` was added on 2024-07-01, after it was taken: a capture time
+    counts only before ``added_at`` + 1 day (PRD §7.2, T269). The other records keep the builder's
+    ``added_at`` of 2024-01-01.
 
     Args:
         conn: A library connection.
@@ -446,7 +448,7 @@ def _dated(conn: sqlite3.Connection) -> dict[str, int]:
     """
     return add(
         conn,
-        record("/m/P/a.jpg", taken_at="2024-06-01 00:00:00"),
+        record("/m/P/a.jpg", taken_at="2024-06-01 00:00:00", added_at="2024-07-01 00:00:00"),
         record("/m/P/b.jpg", taken_at="2023-12-31 23:59:59"),
         record("/m/P/c.jpg", taken_at="2023-03-01 00:00:00"),
         record("/m/P/d.jpg", added_at="2022-05-05 00:00:00"),
@@ -541,7 +543,7 @@ def test_pictures_in_extreme_years(
         year: The year.
         expected: The pictures.
     """
-    add(library_db, record("/m/P/z.jpg", taken_at="9999-12-31 23:59:59"))
+    add(library_db, record("/m/P/z.jpg", added_at="9999-12-31 23:59:59"))
 
     assert _names(library_db, browse.pictures_in_year(library_db, ROOTS, year)) == expected
 
@@ -585,7 +587,7 @@ def _placed(conn: sqlite3.Connection) -> dict[str, int]:
     return add(
         conn,
         record("/m/P/a.jpg", country="South Korea", city=SEOUL, taken_at="2024-01-01 00:00:00"),
-        record("/m/P/b.mp4", country="south korea", city=SEOUL_NFD, taken_at="2024-02-01 00:00:00"),
+        record("/m/P/b.mp4", country="south korea", city=SEOUL_NFD, taken_at="2024-01-01 12:00:00"),
         record("/m/P/c.jpg", country="South Korea", city=BUSAN),
         record("/m/P/d.jpg", country="SOUTH KOREA", city=None, taken_at="2020-01-01 00:00:00"),
         record("/m/P/e.jpg"),
@@ -649,7 +651,8 @@ def test_records_without_a_city_make_no_city_folder(library_db: sqlite3.Connecti
 @pytest.mark.parametrize(
     ("country", "city", "expected"),
     [
-        # Representative date descending: b (2024-02-01) before a (2024-01-01).
+        # Representative date descending: b (2024-01-01 12:00) before a (2024-01-01 00:00). A
+        # capture time counts only before added_at (the builder's 2024-01-01) + 1 day (T269).
         ("South Korea", SEOUL, ["P/b.mp4", "P/a.jpg"]),
         ("south korea", SEOUL_NFD, ["P/b.mp4", "P/a.jpg"]),
         # Equal representative dates: natural path order.

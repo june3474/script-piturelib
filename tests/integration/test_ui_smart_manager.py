@@ -2583,11 +2583,14 @@ def test_check_and_save_do_not_depend_on_the_display_format(
     kodi.regions.update(regions)
     files = ("a.jpg", "b.jpg", "늦게.jpg")
     root = str(make_source({name: b"x" for name in files}).local_dir)
+    # Added after every capture time, so the capture times are the representative dates: a later
+    # one would not be valid (PRD §7.2, T269).
+    added = "2024-08-01 00:00:00"
     add(
         library_db,
-        record(f"{root}/a.jpg", root, taken_at="2024-03-04 23:59:59"),
-        record(f"{root}/b.jpg", root, taken_at="2024-03-06 00:00:00"),
-        record(f"{root}/늦게.jpg", root, taken_at="2024-07-01 00:00:00"),
+        record(f"{root}/a.jpg", root, taken_at="2024-03-04 23:59:59", added_at=added),
+        record(f"{root}/b.jpg", root, taken_at="2024-03-06 00:00:00", added_at=added),
+        record(f"{root}/늦게.jpg", root, taken_at="2024-07-01 00:00:00", added_at=added),
     )
     seen: list[object] = []
     after = _answer("select", 1, fakekodi.click(_row("date", 0, sm.OPERATOR)))
@@ -3578,6 +3581,8 @@ def test_check_of_a_representative_date_row_counts_capture_or_else_added_dates(
     """The Date field after 2024-03-05: 늦게.jpg by its capture time, b.jpg by its added time.
 
     a.jpg was taken before, though added after. Date taken alone would give 1 item, date added 3.
+    늦게.jpg was added the day before it was taken: a capture time counts only before
+    ``added_at`` + 1 day (PRD §7.2, T269).
 
     Args:
         kodi: The fake Kodi state.
@@ -3593,7 +3598,7 @@ def test_check_of_a_representative_date_row_counts_capture_or_else_added_dates(
         ),
         record(f"{root}/b.jpg", root, taken_at=None, added_at="2024-06-01 00:00:00"),
         record(
-            f"{root}/늦게.jpg", root, taken_at="2024-07-01 00:00:00", added_at="2024-01-01 00:00:00"
+            f"{root}/늦게.jpg", root, taken_at="2024-03-05 12:00:00", added_at="2024-03-04 13:00:00"
         ),
     )
     seen: list[object] = []

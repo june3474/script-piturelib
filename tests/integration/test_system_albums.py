@@ -45,14 +45,16 @@ SYSTEM_IDS = (
     "system.random",
 )
 
-# Inserted in this order, so the IDs of a fresh library are 1-7 (images 1-4, videos 5-7).
+# Inserted in this order, so the IDs of a fresh library are 1-7 (images 1-4, videos 5-7). A
+# capture time counts only before added_at + 1 day (PRD §7.2, T269), so img9 and v10 were taken
+# within a day of being added.
 MIXED = (
     record("/m/P/img10.jpg", added_at="2024-03-01 00:00:00"),
-    record("/m/P/img9.jpg", added_at="2024-02-01 00:00:00", taken_at="2024-03-01 00:00:00"),
+    record("/m/P/img9.jpg", added_at="2024-02-29 12:00:00", taken_at="2024-03-01 00:00:00"),
     record("/m/P/B.jpg", added_at="2024-01-01 00:00:00", taken_at="2021-01-01 00:00:00"),
     record("/m/P/a.jpg", added_at="2024-05-01 00:00:00", taken_at="2019-06-01 12:00:00"),
     record("/m/P/v2.mov", added_at="2024-04-01 00:00:00"),
-    record("/m/P/v10.mkv", added_at="2024-04-01 00:00:00", taken_at="2025-01-01 00:00:00"),
+    record("/m/P/v10.mkv", added_at="2024-04-01 00:00:00", taken_at="2024-04-01 12:00:00"),
     record("/m/P/v1.mp4", added_at="2023-01-01 00:00:00", taken_at="2018-01-01 00:00:00"),
 )
 
@@ -183,13 +185,16 @@ def test_equal_dates_follow_natural_path_order_across_folders(
 def test_dates_compare_to_the_second(library_db: sqlite3.Connection) -> None:
     """Pictures of the same day are ordered by their time, not only by the day.
 
+    Both were added after they were taken, so their capture times are valid (PRD §7.2, T269).
+
     Args:
         library_db: A library connection.
     """
+    added = "2024-05-03 09:00:00"
     add(
         library_db,
-        record("/m/P/a.jpg", taken_at="2024-05-03 08:00:00"),
-        record("/m/P/b.jpg", taken_at="2024-05-03 08:00:01"),
+        record("/m/P/a.jpg", taken_at="2024-05-03 08:00:00", added_at=added),
+        record("/m/P/b.jpg", taken_at="2024-05-03 08:00:01", added_at=added),
     )
 
     assert _ids(library_db, "system.all-pictures") == ["b.jpg", "a.jpg"]

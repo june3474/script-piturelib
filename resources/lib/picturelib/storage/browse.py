@@ -12,8 +12,9 @@ contracts/external-lookup.md §2 says what each path lists and how it sorts:
   case-folded) and named by its first spelling in natural path order, in NFC. Groups sort by name
   naturally.
 - Years (PRD §7.6.1): :class:`Year` entries of the year of the representative date
-  (``rep_date``: the capture time, else the time the picture was added), newest first. Every
-  picture is in exactly one year; there is no "no date" bucket.
+  (``rep_date``: the valid capture time, else the earlier of the valid file time and the time the
+  picture was added; PRD §7.2, T269), newest first. Every picture is in exactly one year; there
+  is no "no date" bucket.
 - Cities (PRD §7.6.1): :class:`City` entries, one per (``country_cmp``, ``city_cmp``) of the records
   that have both; country and city are named like groups. Records without a city, country-only
   ones included, are in no city. A city is ``ambiguous`` when a city of another country compares

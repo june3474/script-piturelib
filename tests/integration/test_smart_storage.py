@@ -1366,7 +1366,10 @@ def test_rep_date_compares_the_capture_time_or_else_the_added_time(
     value: object,
     expected: tuple[list[str], list[str], list[str]],
 ) -> None:
-    """``rep_date`` is ``COALESCE(taken_at, added_at)``: neither ``taken`` nor ``added`` alone.
+    """``rep_date`` is ``taken_at``, else ``added_at`` here: neither ``taken`` nor ``added`` alone.
+
+    The records have no file time, so the representative date (PRD §7.2, T269) is the valid
+    capture time, else the time added.
 
     Args:
         library_db: A library connection.

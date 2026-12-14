@@ -298,13 +298,16 @@ def test_scan_records_image_metadata_and_listing_values(
 ) -> None:
     """A JPEG's EXIF time, orientation and size are stored with its listing time and the add time.
 
+    The capture time is before the add time (the fixed clock), so it is the representative date: a
+    later one would not be valid (PRD §7.2, T269).
+
     Args:
         library_db: A library connection.
         make_source: The Source builder.
         jpeg_bytes: The JPEG builder.
     """
     source = make_source(
-        {"a.jpg": jpeg_bytes(taken="2024:05:03 11:58:21", orientation=6, exif_size=(4000, 3000))}
+        {"a.jpg": jpeg_bytes(taken="2023:05:03 11:58:21", orientation=6, exif_size=(4000, 3000))}
     )
     _set_mtime(source.local_dir / "a.jpg", MTIME)
 
@@ -313,8 +316,8 @@ def test_scan_records_image_metadata_and_listing_values(
     columns = "taken_at, rep_date, orientation, width, height, file_mtime, added_at, location_state"
     assert _rows(library_db, f"SELECT {columns} FROM picture") == [
         {
-            "taken_at": "2024-05-03 11:58:21",
-            "rep_date": "2024-05-03 11:58:21",
+            "taken_at": "2023-05-03 11:58:21",
+            "rep_date": "2023-05-03 11:58:21",
             "orientation": 6,
             "width": 4000,
             "height": 3000,

@@ -1144,6 +1144,53 @@ def test_existing_record_takes_the_file_size_only_while_it_has_none(
     assert (report.records_filled, report.records_unchanged) == (1, 1)
 
 
+@pytest.mark.parametrize(
+    ("stored", "filled", "expected"),
+    [
+        pytest.param(
+            {"file_mtime": "2023-05-01T00:00:00Z"},
+            {"taken_at": "2023-08-15 10:00:00"},
+            "2023-08-15 10:00:00",
+            id="taken_at",
+        ),
+        pytest.param(
+            {}, {"file_mtime": "2023-05-01T00:00:00Z"}, "2023-05-01 00:00:00", id="file_mtime"
+        ),
+    ],
+)
+def test_filling_an_empty_date_field_recomputes_the_representative_date(
+    tmp_path: Path,
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    stored: dict[str, str],
+    filled: dict[str, str],
+    expected: str,
+) -> None:
+    """A record whose empty ``taken_at`` or ``file_mtime`` is filled recomputes ``rep_date`` (T269).
+
+    Before the import the date is the file time (2023-05-01, in UTC) or ``added_at``
+    (2024-01-01); the filled value is valid against that ``added_at`` and earlier, so it wins.
+
+    Catches: ``rep_date`` left at the value computed when the record was first written.
+
+    Args:
+        tmp_path: pytest's per-test directory.
+        library_db: A library connection.
+        make_source: The Source builder.
+        stored: The record's values before the import.
+        filled: The file's value for the record's empty field.
+        expected: The representative date after the import.
+    """
+    root = _source(make_source, "a.jpg")
+    library_builder.add_records(library_db, record(f"{root}/a.jpg", root, **stored))
+    picture = _picture(f"{root}/a.jpg", root, **filled)
+
+    report = _imported(tmp_path, _document([picture]))
+
+    assert library_db.execute("SELECT rep_date FROM picture").fetchall() == [(expected,)]
+    assert report.records_filled == 1
+
+
 def test_korean_names_in_disk_spelling_are_found_and_stored_as_given(
     tmp_path: Path, library_db: sqlite3.Connection, make_source: SourceBuilder
 ) -> None:

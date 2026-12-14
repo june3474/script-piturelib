@@ -288,7 +288,7 @@ def test_same_file_twice_under_one_source_is_refused(conn: sqlite3.Connection) -
 def test_rep_date_is_taken_at_else_added_at(
     conn: sqlite3.Connection, taken_at: str | None, rep_date: str
 ) -> None:
-    """``rep_date`` is generated as ``COALESCE(taken_at, added_at)``.
+    """Without a file time, ``rep_date`` is the valid ``taken_at``, else ``added_at`` (T269).
 
     Args:
         conn: The library.

@@ -36,13 +36,15 @@ from picturelib.storage.readmodels import (
     UnknownAlbumTypeError,
 )
 
-from integration.library_builder import ADDED, add, add_records, record, user_album
+from integration.library_builder import add, add_records, record, user_album
 
 ROOTS = ("/m/P", "/m/P2", "/m/P 1", "/m")  # the current Source roots
 OUTER, INNER = "/m/N", "/m/N/Trip"  # nested Sources
 SEOUL = "서울"  # "Seoul", precomposed Hangul (NFC)
 TAKEN = "2024-05-03 11:58:21"
 MTIME = "2024-05-04 09:00:00"
+# After TAKEN: a capture time more than a day after added_at is not valid for rep_date (T269).
+FULL_ADDED = "2024-06-01 00:00:00"
 
 
 @pytest.fixture
@@ -73,6 +75,7 @@ def _full(conn: sqlite3.Connection) -> int:
         conn,
         record(
             key,
+            added_at=FULL_ADDED,
             file_mtime=MTIME,
             taken_at=TAKEN,
             orientation=6,
@@ -111,7 +114,7 @@ def test_picture_row_has_the_picture_view_columns(library_db: sqlite3.Connection
             file_name="IMG_1.jpg",
             extension=".jpg",
             media_type="image",
-            added_at=ADDED,
+            added_at=FULL_ADDED,
             file_mtime=MTIME,
             folder1="P",
             folder2="2024",

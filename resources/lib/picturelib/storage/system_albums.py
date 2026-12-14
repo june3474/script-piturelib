@@ -7,7 +7,7 @@ redefines or deletes a system album; the definitions are a read-only mapping.
 
 - Sorted albums order by the stored column, descending, then by ``path_sort`` (natural path
   order, spec FR-053). Neither sort column can be missing: ``added_at`` is ``NOT NULL`` and the
-  representative date ``rep_date`` is ``COALESCE(taken_at, added_at)``.
+  representative date ``rep_date`` falls back to it (schema version 6, T269).
 - The random album reads the image IDs in SQL, in ID order, and shuffles them in Python with the
   caller's random source, so every call draws a new order and tests can seed it.
 

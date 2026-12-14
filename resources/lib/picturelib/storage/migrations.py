@@ -19,6 +19,7 @@ STEPS: list[Step] = [
     schema.add_file_size,
     schema.add_path_category,
     schema.add_member_indexes,
+    schema.store_rep_date,
 ]
 
 

@@ -499,7 +499,7 @@ def test_library_is_created_before_the_action_runs(monkeypatch: pytest.MonkeyPat
 
     entry.run_default()
 
-    assert versions == [5]
+    assert versions == [6]
 
 
 # --- the library cannot be opened ------------------------------------------------------------

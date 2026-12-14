@@ -10,7 +10,8 @@
   removed (PRD §7.2, §9.4). Every lookup query is filtered by the current Source roots, so a row's
   root is always one of them. Images use their own path as ``thumb``, ``poster`` and ``fanart``;
   video clips have no art. ``picturelib.date`` and ``picturelib.year`` give the representative
-  date (``taken_at``, else ``added_at``) as ``YYYY-MM-DD`` and ``YYYY``.
+  date (the valid ``taken_at``, else the earlier of the valid ``file_mtime`` in local time and
+  ``added_at``; PRD §7.2, T269) as ``YYYY-MM-DD`` and ``YYYY``.
   Images and video clips carry the stored file size, if known, for Kodi's picture info window
   (T252); folder items have none.
 - Location properties are set when the row has the value; :func:`readmodels.picture_rows` has

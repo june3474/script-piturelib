@@ -2310,6 +2310,13 @@ Path 범주를 더한다(시안 `docs/drafts/path.pdf`). Path 조건은 T260–T
   - 2026-12-08 완료(Claude의 tdd-agent, 게이트 4종 Claude가 다시 돌림). 같은 날 T266~T268을 실제 Kodi 21.3에서 확인했다(로컬
     Source, research R16·R5 addendum). SMB·NFS의 순환 검사는 실기 확인이 남아 있다.
 
+- [X] T269 [US2] 대표 날짜에 파일 수정 시각을 쓴다(2026-12-14 사용자 결정, PRD §7.2, research R8 addendum, data-model §3·§7). 테스트가
+  먼저다(tdd-agent). 대표 날짜는 유효한 `taken_at`, 없으면 유효한 `file_mtime`(현지 시각)과 `added_at` 중 이른 쪽이다(유효: 1990-01-01
+  00:00:00 이상, `added_at` + 1일 미만, `file_mtime`은 UTC 형식만). 스키마 버전 6이 `picture`를 새로 만들어(구성원·포스터는 임시 표로 보존) `rep_date`를 트리거가 채우는
+  저장 열로 바꾸고 기존 행을 채운다. 연도 탐색, 대표 날짜 정렬, 스마트 앨범 날짜 필드, 외부 조회 `picturelib.date`·`year`가 따라 바뀐다.
+  - 2026-12-15 완료(Claude의 tdd-agent, 게이트 4종 Claude가 다시 돌림). 같은 날 실제 Kodi 21.3(프로필 `tier2-claude`, 합성 데이터)에서
+    마이그레이션과 `picturelib.year`를 확인했다(research R8 addendum의 Tier 2 확인).
+
 ---
 
 ## Dependencies & Execution Order

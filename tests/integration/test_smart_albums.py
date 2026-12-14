@@ -649,15 +649,16 @@ def test_saved_rep_date_album_holds_the_capture_or_else_the_added_date(
 ) -> None:
     """A saved "representative date after 2024-03-01" album resolves and counts (T236).
 
-    촬영.jpg holds by its capture time, added.jpg by its added time; old.jpg was taken before,
-    though added after.
+    촬영.jpg holds by its capture time (its added day is before), added.jpg by its added time;
+    old.jpg was taken before, though added after. A capture time counts only before
+    ``added_at`` + 1 day (PRD §7.2, T269), so 촬영.jpg was added the day before it was taken.
 
     Args:
         library_db: A library connection.
     """
     add(
         library_db,
-        record("/m/P/촬영.jpg", taken_at="2024-04-01 00:00:00", added_at="2024-01-01 00:00:00"),
+        record("/m/P/촬영.jpg", taken_at="2024-03-01 12:00:00", added_at="2024-02-29 13:00:00"),
         record("/m/P/added.jpg", taken_at=None, added_at="2024-05-01 00:00:00"),
         record("/m/P/old.jpg", taken_at="2023-12-31 00:00:00", added_at="2024-06-01 00:00:00"),
     )

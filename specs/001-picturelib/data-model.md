@@ -63,7 +63,7 @@ DB에 저장하지 않는 엔터티:
 | `path_sort` | TEXT | NOT NULL | 동일성 키의 자연 정렬 키 |
 | `name_sort` | TEXT | NOT NULL | 파일명의 자연 정렬 키(+ 경로로 동점 처리) |
 | `taken_at` | TEXT | NULL | 촬영 시각(이미지 EXIF, 비디오 `creation_time`) |
-| `rep_date` | TEXT | 생성 열 `COALESCE(taken_at, added_at)` | 대표 날짜 |
+| `rep_date` | TEXT | NULL(쓰기마다 트리거가 채움) | 대표 날짜(PRD §7.2): 유효한 `taken_at`, 없으면 유효한 `file_mtime`(현지 시각으로 바꿈)과 `added_at` 중 이른 쪽. 유효는 1990-01-01 00:00:00 이상이고 `added_at` + 1일 미만, `file_mtime`은 UTC 형식일 때만. 삽입과 `taken_at`·`file_mtime`·`added_at` 갱신 뒤 트리거 `picture_rep_date_insert`·`picture_rep_date_update`가 그때의 시간대로 계산한다. 버전 5까지는 생성 열 `COALESCE(taken_at, added_at)`이었고 버전 6에서 저장 열이 되었다(2026-12-14, T269) |
 | `orientation` | INTEGER | NULL, 1–8 | EXIF 방향 |
 | `width`, `height` | INTEGER | NULL, > 0 | 크기 |
 | `latitude`, `longitude` | REAL | NULL, 범위 검사 | 위·경도 |
@@ -281,5 +281,6 @@ stateDiagram-v2
 - 버전 4(2026-12-07, 경로 조건, T260)는 `smart_category`의 `category` CHECK와 `position` CHECK에 `path`(5)를 더한다. SQLite는 CHECK를 바꿀 수 없으므로 `smart_category`와 `smart_condition`을 새로 만들어 행을 옮기는 단계다(`PRAGMA foreign_keys`는 트랜잭션 안에서 바꿀 수 없으므로 외래 키는 켠 채로, 행을 임시 표로 옮겨 놓고 자식 표, 부모 표 순으로 지운 뒤 다시 만들어 되돌려 넣는다. 하나의 트랜잭션에서 한다). 기존 스마트 앨범은 조건 없는 `path` 범주를 얻는다.
   기존 행의 크기는 NULL이며 다음 스캔이 폴더 목록의 크기로 채운다(파일은 읽지 않음).
 - 버전 5(2026-12-08, T267)는 `album_member`에 `picture_id` 색인과 `folder_path` 색인을 더한다. 데이터는 바뀌지 않는다.
+- 버전 6(2026-12-14, T269)은 대표 날짜를 저장 열로 바꾼다. SQLite는 생성 열에서 `datetime(..., 'localtime')`을 거부하므로("non-deterministic use of datetime() in a generated column") 생성 열을 저장 열로 바꿔야 하고, 3.31에는 `DROP COLUMN`이 없으므로 `picture`를 새로 만들어 행을 옮기는 단계다. 외래 키는 켠 채라(`PRAGMA foreign_keys`는 트랜잭션 안에서 바꿀 수 없다) `picture`를 지우면 `album_member`가 연쇄 삭제되고 `album.poster_picture_id`가 NULL이 되므로, 두 표의 내용을 임시 표에 옮겨 두고 `album_member`를 먼저 지운 뒤 `picture`를 다시 만들어(내부 키 `id` 그대로, `rep_date`는 새 규칙으로 채워) 색인·트리거·`picture_view`·`album_member`와 그 색인·트리거를 되살리고 포스터와 구성원을 되돌려 넣는다(버전 4와 같은 방식). 하나의 트랜잭션이고 실행 전 백업이 있다(research R16). 파일은 다시 읽지 않는다.
 - 버전 1 생성 시 시스템 앨범 5개(PRD §7.6)를 넣는다. 시스템 정의 버전이 오르면 해당 행의 `system_def_version`을
   갱신한다. 공개 ID는 바꾸거나 재사용하지 않는다.

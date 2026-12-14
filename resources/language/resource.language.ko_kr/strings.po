@@ -781,7 +781,7 @@ msgctxt "#30362"
 msgid "The Picture/Clip"
 msgstr "사진/비디오 클립"
 
-#. Condition field (smart-album-query §2), the date category's default field, the representative date: the capture time, else the time the picture was added (PRD §7.2, T236, T239); also the heading of the date value input
+#. Condition field (smart-album-query §2), the date category's default field, the representative date: the valid capture time, else the earlier of the valid file time and the time the picture was added (PRD §7.2, T236, T239, T269); also the heading of the date value input
 msgctxt "#30363"
 msgid "Date"
 msgstr "날짜"

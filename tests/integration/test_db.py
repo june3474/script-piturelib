@@ -18,7 +18,7 @@ import fakekodi
 import pytest
 from picturelib.storage import db, migrations
 
-LATEST = 5  # the schema version this addon creates (data-model §2, §7)
+LATEST = 6  # the schema version this addon creates (data-model §2, §7)
 
 
 def _user_version(path: Path) -> int:
@@ -267,7 +267,7 @@ def test_new_database_is_not_backed_up(tmp_path: Path) -> None:
 
 
 def test_newer_database_is_refused_and_left_byte_identical(tmp_path: Path) -> None:
-    """A file from a newer addon (version 6) raises ``DowngradeError`` and is not touched.
+    """A file from a newer addon (version 7) raises ``DowngradeError`` and is not touched.
 
     Args:
         tmp_path: pytest's per-test directory.
@@ -276,7 +276,7 @@ def test_newer_database_is_refused_and_left_byte_identical(tmp_path: Path) -> No
     newer = sqlite3.connect(str(path))
     newer.execute("PRAGMA journal_mode=WAL")
     newer.execute("CREATE TABLE future (x)")
-    newer.execute("PRAGMA user_version = 6")
+    newer.execute("PRAGMA user_version = 7")
     newer.commit()
     newer.close()
     before = path.read_bytes()
@@ -508,14 +508,14 @@ def test_version_is_checked_again_after_waiting_for_the_lock(
     _quick_lock_attempts(monkeypatch)
 
     def newer_addon_finishes(seconds: float) -> None:
-        """While this open waits, the newer addon commits version 6.
+        """While this open waits, the newer addon commits version 7.
 
         Args:
             seconds: The requested delay.
         """
         if holder.in_transaction:
             holder.execute("CREATE TABLE future (x)")
-            holder.execute("PRAGMA user_version = 6")
+            holder.execute("PRAGMA user_version = 7")
             holder.execute("COMMIT")
 
     monkeypatch.setattr(time, "sleep", newer_addon_finishes)
@@ -526,7 +526,7 @@ def test_version_is_checked_again_after_waiting_for_the_lock(
 
     tables = holder.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
     assert tables == [("future",)]
-    assert _user_version(tmp_path / "MyPictures.db") == 6
+    assert _user_version(tmp_path / "MyPictures.db") == 7
 
 
 def test_concurrent_first_opens_create_the_library_once(
@@ -566,7 +566,7 @@ def test_concurrent_first_opens_create_the_library_once(
 def test_concurrent_opens_of_an_old_database_migrate_and_back_up_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Two opens of a version 5 file under a version 6 addon: one backup, one migration.
+    """Two opens of a version 6 file under a version 7 addon: one backup, one migration.
 
     The file has no ``write_job`` table: the bootstrap must not depend on the job queue.
 
@@ -583,25 +583,25 @@ def test_concurrent_opens_of_an_old_database_migrate_and_back_up_once(
     two_waiting = _report_second_thread(monkeypatch, "BEGIN IMMEDIATE")
     runs: list[str] = []
 
-    def slow_v6(conn: sqlite3.Connection) -> None:
-        """Migrate to version 6 only once the other opener is waiting for the lock.
+    def slow_v7(conn: sqlite3.Connection) -> None:
+        """Migrate to version 7 only once the other opener is waiting for the lock.
 
         Args:
             conn: The connection holding the write lock.
         """
         runs.append(threading.current_thread().name)
         assert two_waiting.wait(timeout=10)
-        conn.execute("CREATE TABLE added_in_v6 (x)")
+        conn.execute("CREATE TABLE added_in_v7 (x)")
 
-    monkeypatch.setattr(migrations, "STEPS", [*migrations.STEPS, slow_v6])
+    monkeypatch.setattr(migrations, "STEPS", [*migrations.STEPS, slow_v7])
 
     versions = _run_opens(path, 2)
 
-    assert versions == [6, 6]
+    assert versions == [7, 7]
     assert len(runs) == 1
     backups = sorted((tmp_path / "backups").iterdir())
     assert len(backups) == 1
-    assert _user_version(backups[0]) == 5
+    assert _user_version(backups[0]) == 6
 
 
 def test_transaction_commits_on_normal_exit(tmp_path: Path) -> None:

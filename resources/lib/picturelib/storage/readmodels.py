@@ -86,7 +86,8 @@ class PictureRow(NamedTuple):
         folder5: The 5th folder level, or ``None``.
         last_folder: The name of the folder that holds it.
         taken_at: The capture time, or ``None``.
-        rep_date: The representative date: ``taken_at``, else ``added_at``.
+        rep_date: The representative date: the valid ``taken_at``, else the earlier of the
+            valid ``file_mtime`` in local time and ``added_at`` (PRD §7.2, T269).
         orientation: The EXIF orientation 1-8, or ``None``.
         width: The width in pixels, or ``None``.
         height: The height in pixels, or ``None``.

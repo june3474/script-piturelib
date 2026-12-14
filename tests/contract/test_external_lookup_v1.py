@@ -2300,13 +2300,15 @@ def test_last_folder_lists_its_pictures_in_natural_path_order(
 
 
 # --- §2 /v1/dates ----------------------------------------------------------------------------
-# The representative date is the capture time, else the time the picture was added: d.mp4 was
-# added on 2024-01-01 (the builder's default), e.jpg on 2022-03-03.
+# The representative date is the valid capture time, else the earlier of the valid file time and
+# the time the picture was added (PRD §7.2, T269). These records have no file time: d.mp4 was
+# added on 2024-01-01 (the builder's default), e.jpg on 2022-03-03. A capture time counts only
+# before added_at + 1 day, so the pictures taken in 2024 after January 1 were added on 2024-06-01.
 
 DATED: dict[str, Fields] = {
-    "IMG_10.jpg": {"taken_at": "2024-05-03 11:58:21"},
-    "IMG_9.jpg": {"taken_at": "2024-05-03 11:58:21"},
-    "c.jpg": {"taken_at": "2024-01-02 00:00:00"},
+    "IMG_10.jpg": {"taken_at": "2024-05-03 11:58:21", "added_at": "2024-06-01 00:00:00"},
+    "IMG_9.jpg": {"taken_at": "2024-05-03 11:58:21", "added_at": "2024-06-01 00:00:00"},
+    "c.jpg": {"taken_at": "2024-01-02 00:00:00", "added_at": "2024-06-01 00:00:00"},
     "a.jpg": {"taken_at": "2023-07-01 10:00:00"},
     "d.mp4": {},
     "e.jpg": {"added_at": "2022-03-03 00:00:00"},
@@ -2375,10 +2377,22 @@ def test_year_lists_its_pictures_newest_first(
 
 # --- §2 /v1/places ---------------------------------------------------------------------------
 
+# IMG_10 and IMG_9 were added after they were taken: a capture time counts for the representative
+# date only before added_at + 1 day (PRD §7.2, T269).
 PLACES: dict[str, Fields] = {
     "a.jpg": {"country": KOREA, "city": SEOUL, "taken_at": "2024-01-01 00:00:00"},
-    "IMG_10.jpg": {"country": KOREA, "city": SEOUL, "taken_at": "2024-06-01 00:00:00"},
-    "IMG_9.jpg": {"country": KOREA, "city": SEOUL, "taken_at": "2024-06-01 00:00:00"},
+    "IMG_10.jpg": {
+        "country": KOREA,
+        "city": SEOUL,
+        "taken_at": "2024-06-01 00:00:00",
+        "added_at": "2024-07-01 00:00:00",
+    },
+    "IMG_9.jpg": {
+        "country": KOREA,
+        "city": SEOUL,
+        "taken_at": "2024-06-01 00:00:00",
+        "added_at": "2024-07-01 00:00:00",
+    },
     "c.jpg": {"country": KOREA, "city": BUSAN},
     "d.jpg": {"country": KOREA},
     "e.jpg": {"country": "Japan", "city": "Tokyo"},
@@ -2678,9 +2692,11 @@ def test_unknown_parameters_and_reload_are_ignored(
 
 # --- §2 nested Sources: a file once in every list ---------------------------------------------
 
+# b is taken on the day every outer record is added (2024-01-01): a capture time counts for the
+# representative date only before added_at + 1 day (PRD §7.2, T269).
 NESTED: dict[str, Fields] = {
     "a.jpg": {"taken_at": "2024-01-01 00:00:00", "country": KOREA, "city": SEOUL},
-    "Trip/b.jpg": {"taken_at": "2024-02-01 00:00:00", "country": KOREA, "city": SEOUL},
+    "Trip/b.jpg": {"taken_at": "2024-01-01 12:00:00", "country": KOREA, "city": SEOUL},
     "Trip/c.mp4": {},
     "Trip/d.jpg": {},
 }
@@ -2748,16 +2764,16 @@ def test_inner_source_lists_the_same_files_from_the_roots_and_from_the_outer_fol
 @pytest.mark.parametrize(
     ("url", "expected"),
     [
-        # b (taken 02-01), then a (taken 01-01) and d (added 2024-01-01 by its outer record; its
-        # inner record's 2025 is not used), a before Trip/d in natural path order.
+        # b (taken 01-01 12:00), then a (taken 01-01 00:00) and d (added 2024-01-01 00:00 by its
+        # outer record; its inner record's 2025 is not used), a before Trip/d in natural path order.
         ("/v1/albums?id=system.all-pictures", ["b.jpg", "a.jpg", "d.jpg"]),
         ("/v1/albums?id=system.all-videos", ["c.mp4"]),
         ("/v1/albums?id=system.all-media", ["b.jpg", "a.jpg", "c.mp4", "d.jpg"]),
         # All outer records were added at the same time: natural path order.
         ("/v1/albums?id=system.recently-added", ["a.jpg", "b.jpg", "d.jpg"]),
         ("/v1/lastfolders?name=Trip", ["b.jpg", "c.mp4", "d.jpg"]),
-        # b (taken 02-01), then a (taken 01-01), c and d (added 2024-01-01 by their outer records)
-        # in natural path order; the inner records' 2025 is not used.
+        # b (taken 01-01 12:00), then a (taken 01-01 00:00), c and d (added 2024-01-01 00:00 by
+        # their outer records) in natural path order; the inner records' 2025 is not used.
         ("/v1/dates?year=2024", ["b.jpg", "a.jpg", "c.mp4", "d.jpg"]),
         ("/v1/dates?year=2025", []),
         (f"/v1/places?country={quote(KOREA)}&city={quote(SEOUL)}", ["b.jpg", "a.jpg"]),
@@ -3112,8 +3128,10 @@ def test_unopenable_library_fails_the_listing_with_one_notice(
 
 # --- §4 picture items ------------------------------------------------------------------------
 
+# Added after it was taken: a capture time counts for the representative date only before
+# added_at + 1 day (PRD §7.2, T269).
 FULL: Fields = {
-    "added_at": "2024-02-03 04:05:06",
+    "added_at": "2024-06-03 04:05:06",
     "taken_at": "2024-05-03 11:58:21",
     "width": 4000,
     "height": 3000,
@@ -3146,7 +3164,7 @@ def test_picture_item_has_every_contract_field(
     assert (tag.fake_resolution, tag.fake_datetime_taken) == ((4000, 3000), "2024-05-03T11:58:21")
     assert _props(picture.item) == {
         "picturelib.media_type": "image",
-        "picturelib.added_at": "2024-02-03 04:05:06",
+        "picturelib.added_at": "2024-06-03 04:05:06",
         "picturelib.date": "2024-05-03",
         "picturelib.year": "2024",
         "picturelib.taken_at": "2024-05-03 11:58:21",

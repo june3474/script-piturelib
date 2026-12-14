@@ -1,7 +1,10 @@
 """Schema version 1: tables, indexes, triggers, views and the system albums (data-model §3, §4).
 
 Later versions are steps on top of it: version 2 adds ``smart_condition.joiner``, version 3
-``picture.file_size``, version 4 the ``path`` category of ``smart_category`` (data-model §7).
+``picture.file_size``, version 4 the ``path`` category of ``smart_category``, version 5 the
+``album_member`` indexes for deletions, version 6 the stored ``picture.rep_date`` its triggers
+fill (data-model §7). The version 1 ``rep_date`` below is a generated column; version 6 rebuilds
+``picture`` with a stored ``rep_date`` in its place.
 
 Only SQLite 3.31 features are used (research R2): no ``STRICT``, ``RETURNING`` or JSON operators.
 Statements run one by one through ``execute``: ``executescript`` would commit the caller's
@@ -401,3 +404,218 @@ def add_member_indexes(conn: sqlite3.Connection) -> None:
     """
     conn.execute("CREATE INDEX album_member_picture_id ON album_member (picture_id)")
     conn.execute("CREATE INDEX album_member_folder_path ON album_member (folder_path)")
+
+
+# Version 6 (T269): the representative date rule (PRD §7.2). A valid time is from 1990-01-01
+# (EXIF came into common use; this drops epoch 0, the FAT default 1980-01-01 and unset camera
+# clocks) and before added_at + 1 day (drops future times, allows a day of time zone difference).
+_VALID_FROM = "1990-01-01 00:00:00"
+# The shape kodi/jsonrpc.py ``_utc_text`` stores. When it cannot convert Kodi's text it stores
+# that text, which is local time and must not be read as UTC.
+_UTC_SHAPE = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z"
+
+
+def _valid(time: str, added: str) -> str:
+    """Build the SQL expression that keeps a time when it is valid, else gives ``NULL`` (T269).
+
+    The times are local ``YYYY-MM-DD HH:MM:SS`` text, so they compare as text.
+
+    Args:
+        time: The SQL expression of the time.
+        added: The SQL expression of the row's ``added_at``.
+
+    Returns:
+        The expression.
+    """
+    return (
+        f"CASE WHEN {time} >= '{_VALID_FROM}' AND {time} < datetime({added}, '+1 day')"
+        f" THEN {time} END"
+    )
+
+
+def _rep_date_rule(row: str) -> str:
+    """Build the SQL expression of the representative date over one picture row (T269).
+
+    The valid ``taken_at``; without one, the earlier of the valid ``file_mtime`` in local time and
+    ``added_at``. ``'localtime'`` is the C library's ``localtime``, the zone Kodi sets for the
+    process (research R8 addendum). The scalar ``min`` is ``NULL`` when either argument is, so the
+    file time falls back to ``added_at`` before it is compared. One builder serves the migration's
+    copy of the records and both triggers, so they cannot disagree.
+
+    Args:
+        row: The prefix of the row's columns: ``"NEW."`` in a trigger, ``""`` in the copy's
+            ``SELECT``.
+
+    Returns:
+        The expression.
+    """
+    added = f"{row}added_at"
+    mtime = (
+        f"CASE WHEN {row}file_mtime GLOB '{_UTC_SHAPE}'"
+        f" THEN datetime({row}file_mtime, 'localtime') END"
+    )
+    taken = _valid(f"{row}taken_at", added)
+    return f"COALESCE({taken}, min(COALESCE({_valid(mtime, added)}, {added}), {added}))"
+
+
+# Version 6 (T269): the picture table of version 5 (the version 1 columns, checks and UNIQUE,
+# ``file_size`` of version 3 last) with ``rep_date`` a stored column in the place of the
+# generated one. Written out here, not built from the version 1 text, so a later change to that
+# text cannot change what this step makes. ``rep_date`` is nullable: a BEFORE trigger cannot set
+# ``NEW`` in SQLite, so the AFTER INSERT trigger fills it with a second write.
+_PICTURE_V6 = """
+    CREATE TABLE picture_v6 (
+        id INTEGER PRIMARY KEY,
+        identity_key TEXT NOT NULL,
+        source_root TEXT NOT NULL,
+        rel_path TEXT NOT NULL,
+        parent_key TEXT NOT NULL,
+        file_name TEXT NOT NULL,
+        extension TEXT NOT NULL,
+        media_type TEXT NOT NULL CHECK (media_type IN ('image', 'video')),
+        added_at TEXT NOT NULL,
+        file_mtime TEXT,
+        folder1 TEXT, folder1_cmp TEXT, folder2 TEXT, folder2_cmp TEXT,
+        folder3 TEXT, folder3_cmp TEXT, folder4 TEXT, folder4_cmp TEXT,
+        folder5 TEXT, folder5_cmp TEXT,
+        last_folder TEXT NOT NULL,
+        last_folder_cmp TEXT NOT NULL,
+        path_sort TEXT NOT NULL,
+        name_sort TEXT NOT NULL,
+        taken_at TEXT,
+        rep_date TEXT,
+        orientation INTEGER CHECK (orientation BETWEEN 1 AND 8),
+        width INTEGER CHECK (width > 0),
+        height INTEGER CHECK (height > 0),
+        latitude REAL CHECK (latitude BETWEEN -90 AND 90),
+        longitude REAL CHECK (longitude BETWEEN -180 AND 180),
+        country TEXT,
+        city TEXT,
+        country_cmp TEXT,
+        city_cmp TEXT,
+        location_state INTEGER NOT NULL CHECK (location_state IN (0, 1, 2)),
+        file_size INTEGER CHECK (file_size >= 0),
+        UNIQUE (source_root, identity_key)
+    )
+    """
+# The version 5 picture columns the rebuild copies as they are (all but ``rep_date``, which it
+# computes), and the ``album_member`` columns it puts back.
+_PICTURE_V5_COLUMNS = (
+    "id, identity_key, source_root, rel_path, parent_key, file_name, extension, media_type,"
+    " added_at, file_mtime, folder1, folder1_cmp, folder2, folder2_cmp, folder3, folder3_cmp,"
+    " folder4, folder4_cmp, folder5, folder5_cmp, last_folder, last_folder_cmp, path_sort,"
+    " name_sort, taken_at, orientation, width, height, latitude, longitude, country, city,"
+    " country_cmp, city_cmp, location_state, file_size"
+)
+_MEMBER_COLUMNS = "album_id, position, picture_id, folder_path, member_album_id"
+
+
+def _rebuilt_objects(conn: sqlite3.Connection) -> tuple[str, list[str]]:
+    """Read the stored SQL of what the version 6 rebuild drops besides the picture table (T269).
+
+    Re-running the stored text makes each object again exactly as the file had it, whatever
+    version made it; the index on ``(media_type, rep_date)`` then lands on the stored column,
+    which has the generated column's name.
+
+    Args:
+        conn: The connection holding the write lock.
+
+    Returns:
+        The ``album_member`` table's SQL, and the SQL of the indexes and triggers of ``picture``
+        and ``album_member`` and of ``picture_view``, in the order they were made. Autoindexes
+        (no SQL) come back with the UNIQUE constraints of their tables.
+    """
+    member_table: str = conn.execute(
+        "SELECT sql FROM main.sqlite_master WHERE type = 'table' AND name = 'album_member'"
+    ).fetchone()[0]
+    rows = conn.execute(
+        "SELECT sql FROM main.sqlite_master WHERE sql IS NOT NULL"
+        " AND ((type IN ('index', 'trigger') AND tbl_name IN ('picture', 'album_member'))"
+        " OR (type = 'view' AND name = 'picture_view')) ORDER BY rowid"
+    )
+    return member_table, [str(sql) for (sql,) in rows]
+
+
+def store_rep_date(conn: sqlite3.Connection) -> None:
+    """Make ``picture.rep_date`` a column the triggers fill by the version 6 rule (T269).
+
+    Migration step 5 → 6. SQLite refuses ``datetime(..., 'localtime')`` in a generated column, so
+    the value is stored when a record is written: on insert and on every update of ``taken_at``,
+    ``file_mtime`` or ``added_at`` (a re-scan of a changed file, an import filling empty fields),
+    in the zone of that moment, and kept when the zone changes later. Updates of other columns
+    (size, path, place) keep it.
+
+    SQLite 3.31 has no ``DROP COLUMN``, so ``picture`` is rebuilt as :data:`_PICTURE_V6`. The
+    connection keeps its foreign keys on (the pragma cannot change inside the transaction), and
+    dropping ``picture`` deletes its rows first: that would delete every picture member through
+    ``album_member``'s cascade and clear every poster through ``album``'s ``SET NULL``. So, as in
+    :func:`add_path_category`, the members (with their rowids) and the posters are copied aside
+    to temporary tables and ``album_member``, the child, is dropped before ``picture``. The
+    records go to the new table in one ``INSERT ... SELECT`` with their IDs, which the members
+    and posters point to, and ``rep_date`` computed by the rule in the current zone (no file is
+    read). The new table takes the name ``picture`` (no other table refers to its working name,
+    so the rename rewrites nothing); ``album_member`` is made again from its stored SQL and gets
+    its rows back, and the posters are put back. Then the indexes, triggers and view dropped on
+    the way are made again from their stored SQL (each index is built once over the copied rows),
+    and the two ``rep_date`` triggers are created last, after the copy, so it does not fire them
+    for every record. Runs inside the caller's transaction and does not commit.
+
+    Args:
+        conn: The connection holding the write lock.
+    """
+    member_table, objects = _rebuilt_objects(conn)
+    conn.execute(
+        f"CREATE TEMP TABLE member_v5 AS SELECT rowid AS member_rowid, {_MEMBER_COLUMNS}"
+        " FROM main.album_member"
+    )
+    conn.execute(
+        "CREATE TEMP TABLE poster_v5 AS SELECT id, poster_picture_id FROM main.album"
+        " WHERE poster_picture_id IS NOT NULL"
+    )
+    # The view names ``picture``: renaming a table into that name re-reads every view and fails
+    # on one that names a missing table.
+    conn.execute("DROP VIEW main.picture_view")
+    conn.execute("DROP TABLE main.album_member")
+    conn.execute(_PICTURE_V6)
+    conn.execute(
+        f"INSERT INTO main.picture_v6 ({_PICTURE_V5_COLUMNS}, rep_date)"
+        f" SELECT {_PICTURE_V5_COLUMNS}, {_rep_date_rule('')} FROM main.picture"
+    )
+    # The drop deletes the records one by one (``album`` refers to the table and the foreign keys
+    # are on): each delete updates every index of ``picture`` and looks for the record as a
+    # poster in ``album``, which has no index on it. Dropping the indexes first (they come back
+    # from their stored SQL) and indexing the posters for the drop only takes 100,000 records
+    # from 17 s to 2.5 s (100 albums); the poster lookups alone grow with records × albums.
+    picture_indexes = conn.execute(
+        "SELECT name FROM main.sqlite_master"
+        " WHERE type = 'index' AND tbl_name = 'picture' AND sql IS NOT NULL"
+    ).fetchall()
+    for (name,) in picture_indexes:
+        conn.execute(f'DROP INDEX main."{name}"')
+    conn.execute("CREATE INDEX main.album_poster_v5 ON album (poster_picture_id)")
+    conn.execute("DROP TABLE main.picture")
+    conn.execute("DROP INDEX main.album_poster_v5")
+    conn.execute("ALTER TABLE main.picture_v6 RENAME TO picture")
+    conn.execute(member_table)
+    conn.execute(
+        f"INSERT INTO main.album_member (rowid, {_MEMBER_COLUMNS})"
+        f" SELECT member_rowid, {_MEMBER_COLUMNS} FROM temp.member_v5"
+    )
+    # SQLite 3.31 has no UPDATE ... FROM (3.33), hence the correlated subquery.
+    conn.execute(
+        "UPDATE main.album SET poster_picture_id ="
+        " (SELECT poster_picture_id FROM temp.poster_v5 WHERE poster_v5.id = album.id)"
+        " WHERE id IN (SELECT id FROM temp.poster_v5)"
+    )
+    for statement in objects:
+        conn.execute(statement)
+    for name, event in (
+        ("picture_rep_date_insert", "INSERT"),
+        ("picture_rep_date_update", "UPDATE OF taken_at, file_mtime, added_at"),
+    ):
+        conn.execute(
+            f"CREATE TRIGGER {name} AFTER {event} ON picture BEGIN"
+            f" UPDATE picture SET rep_date = {_rep_date_rule('NEW.')} WHERE id = NEW.id; END"
+        )
+    conn.execute("DROP TABLE temp.poster_v5")
+    conn.execute("DROP TABLE temp.member_v5")
