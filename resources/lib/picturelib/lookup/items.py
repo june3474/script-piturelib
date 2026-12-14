@@ -1,14 +1,16 @@
 """Directory items of the external lookup contract v1 (tasks T076, external-lookup §4).
 
 - Folder items (album node, album, folder, last folder, year, city) carry ``picturelib.kind`` and
-  ``picturelib.count``, plus the kind's own properties. Their ``thumb`` and ``poster`` art is the
-  path of the representative picture the caller picked.
+  ``picturelib.count``, plus the kind's own properties. Their ``thumb``, ``poster`` and ``fanart``
+  art is the path of the representative picture the caller picked.
 - :func:`node_url` is the list an album node opens (PRD §7.6.1): ``/v1/albums?id=<public id>``
   for all seven nodes, as for an album. The album list window opens the same URLs.
 - Picture items are labelled with the file name in NFC (the path keeps the disk spelling). The
   path is the picture's access path now, built from the current Source root, with credentials
   removed (PRD §7.2, §9.4). Every lookup query is filtered by the current Source roots, so a row's
-  root is always one of them. Images use their own path as ``thumb``; video clips have none.
+  root is always one of them. Images use their own path as ``thumb``, ``poster`` and ``fanart``;
+  video clips have no art. ``picturelib.date`` and ``picturelib.year`` give the representative
+  date (``taken_at``, else ``added_at``) as ``YYYY-MM-DD`` and ``YYYY``.
   Images and video clips carry the stored file size, if known, for Kodi's picture info window
   (T252); folder items have none.
 - Location properties are set when the row has the value; :func:`readmodels.picture_rows` has
@@ -105,7 +107,7 @@ def folder_item(
     """
     properties = {"picturelib.kind": kind, "picturelib.count": str(count)}
     properties.update((_PREFIX + name, value) for name, value in extra.items())
-    art = None if thumb is None else {"thumb": thumb, "poster": thumb}
+    art = None if thumb is None else {"thumb": thumb, "poster": thumb, "fanart": thumb}
     return Item(label, url, is_folder=True, art=art, properties=properties)
 
 
@@ -140,6 +142,8 @@ def _picture_properties(row: PictureRow) -> dict[str, str]:
     properties = {
         "picturelib.media_type": row.media_type,
         "picturelib.added_at": row.added_at,
+        "picturelib.date": row.rep_date[:10],
+        "picturelib.year": row.rep_date[:4],
         "picturelib.last_folder": row.last_folder,
     }
     if row.taken_at is not None:
@@ -179,7 +183,7 @@ def picture_item(row: PictureRow, roots: Mapping[str, str]) -> Item:
     return Item(
         unicodedata.normalize("NFC", row.file_name),
         path,
-        art={"thumb": path} if row.media_type == "image" else None,
+        art={"thumb": path, "poster": path, "fanart": path} if row.media_type == "image" else None,
         properties=_picture_properties(row),
         resolution=_resolution(row),
         taken_at=row.taken_at,

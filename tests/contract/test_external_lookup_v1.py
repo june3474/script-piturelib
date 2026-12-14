@@ -65,6 +65,8 @@ PROPERTIES = (
     "picturelib.node",
     "picturelib.media_type",
     "picturelib.added_at",
+    "picturelib.date",
+    "picturelib.year",
     "picturelib.taken_at",
     "picturelib.last_folder",
     "picturelib.country",
@@ -3139,12 +3141,14 @@ def test_picture_item_has_every_contract_field(
     path = f"{source.local_dir}/trip/IMG_1.jpg"
     assert (picture.label, picture.url, picture.is_folder) == ("IMG_1.jpg", path, False)
     assert picture.item.getPath() == path
-    assert picture.item.getArt("thumb") == path
+    assert [picture.item.getArt(kind) for kind in ("thumb", "poster", "fanart")] == [path] * 3
     tag = picture.item.getPictureInfoTag()
     assert (tag.fake_resolution, tag.fake_datetime_taken) == ((4000, 3000), "2024-05-03T11:58:21")
     assert _props(picture.item) == {
         "picturelib.media_type": "image",
         "picturelib.added_at": "2024-02-03 04:05:06",
+        "picturelib.date": "2024-05-03",
+        "picturelib.year": "2024",
         "picturelib.taken_at": "2024-05-03 11:58:21",
         "picturelib.last_folder": "trip",
         "picturelib.latitude": "37.566500",
@@ -3173,6 +3177,8 @@ def test_picture_without_metadata_omits_what_is_unknown(
     assert _props(picture.item) == {
         "picturelib.media_type": "image",
         "picturelib.added_at": "2024-01-01 00:00:00",
+        "picturelib.date": "2024-01-01",
+        "picturelib.year": "2024",
         "picturelib.last_folder": "trip",
     }
 
@@ -3180,7 +3186,7 @@ def test_picture_without_metadata_omits_what_is_unknown(
 def test_video_item_has_no_thumb(
     library_db: sqlite3.Connection, make_source: SourceBuilder, get: Get
 ) -> None:
-    """A video clip is listed as ``media_type`` ``video`` without ``thumb`` art.
+    """A video clip is listed as ``media_type`` ``video`` without art.
 
     Args:
         library_db: A library connection.
@@ -3193,7 +3199,7 @@ def test_video_item_has_no_thumb(
     (video,) = get("/v1/lastfolders?name=trip").entries
 
     assert (video.label, video.url) == ("clip.mp4", f"{source.local_dir}/trip/clip.mp4")
-    assert video.item.getArt("thumb") == ""
+    assert [video.item.getArt(kind) for kind in ("thumb", "poster", "fanart")] == [""] * 3
     assert _props(video.item)["picturelib.media_type"] == "video"
     tag = video.item.getPictureInfoTag()
     assert (tag.fake_resolution, tag.fake_datetime_taken) == ((1920, 1080), "2024-05-03T11:58:21")
@@ -3419,6 +3425,24 @@ def test_folder_thumb_is_not_checked_for_access(
 
     assert folder.item.getArt("thumb") == f"{source.local_dir}/a/1.jpg"
     assert _labels(get("/v1/lastfolders?name=a")) == ["2.jpg"]
+
+
+def test_folder_art_is_its_representative_in_every_slot(
+    library_db: sqlite3.Connection, make_source: SourceBuilder, get: Get
+) -> None:
+    """A folder item's ``thumb``, ``poster`` and ``fanart`` are all its representative picture.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        get: The request function.
+    """
+    source, _, _ = _library(library_db, make_source, {"a/1.jpg": {}})
+
+    (folder,) = get("/v1/lastfolders").entries
+
+    path = f"{source.local_dir}/a/1.jpg"
+    assert [folder.item.getArt(kind) for kind in ("thumb", "poster", "fanart")] == [path] * 3
 
 
 def test_source_gone_from_sources_xml_is_neither_listed_nor_counted(

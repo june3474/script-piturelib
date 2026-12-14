@@ -1,6 +1,6 @@
 # External Lookup Contract v1
 
-**Status**: Approved(2026-11-09, PRD §11.1; 2026-11-26 공개 전 개정, 아래 §6) | **Version**: 1.1.0 | **Date**: 2026-11-09, 2026-12-07 추가(1.1.0, 아래 §6)
+**Status**: Approved(2026-11-09, PRD §11.1; 2026-11-26 공개 전 개정, 아래 §6) | **Version**: 1.2.0 | **Date**: 2026-11-09, 2026-12-07 추가(1.1.0, 아래 §6), 2026-12-14 추가(1.2.0, 아래 §6)
 
 스킨과 다른 애드온이 PictureLib 사진·앨범을 Kodi 표준 디렉토리 목록으로 가져오는 공개 계약이다(PRD §7.10, 헌법 원칙 II).
 이 문서에 없는 경로, 속성, DB 구조는 계약이 아니다.
@@ -104,7 +104,7 @@
 | 라벨 | 표시 이름. 시스템 앨범과 앨범 노드는 현지화된 이름, 같은 이름의 다른 국가 도시는 "도시, 국가" |
 | 경로 | 해당 `plugin://script.picturelib/v1/...` 경로 |
 | 폴더 여부 | 예 |
-| 아트 `thumb`, `poster` | 앨범은 포스터(PRD §7.5), 그 밖에는 대표 사진의 경로. 없으면 생략. `folder`의 대표 사진은 하위 폴더를 포함해 경로 자연 정렬로 첫 이미지(비디오 제외) |
+| 아트 `thumb`, `poster`, `fanart` | 셋 다 같은 경로. 앨범은 포스터(PRD §7.5), 그 밖에는 대표 사진의 경로. 없으면 생략(`fanart`는 2026-12-14 추가). `folder`의 대표 사진은 하위 폴더를 포함해 경로 자연 정렬로 첫 이미지(비디오 제외) |
 | 속성 `picturelib.kind` | `node`(앨범 노드), `album`, `folder`, `lastfolder`, `year`, `city` |
 | 속성 `picturelib.count` | 등록 사진 수(DB 기준, 유효성 검사 전, 같은 파일은 한 번). `folder`는 하위 폴더 포함, `lastfolder`는 그 이름의 폴더에 직접 있는 사진. 앨범 노드는 그 안의 항목 수(앨범, 연도, 도시 수) |
 | 속성 `picturelib.public_id` | 앨범과 앨범 노드. 공개 ID(`/v1/albums?id=`에 넘기는 값) |
@@ -118,11 +118,13 @@
 | 라벨 | 파일명 |
 | 경로 | 실행 시 접근 경로에서 **자격 증명을 뺀** 경로(PRD §7.2, §9.4). 비밀번호 저장소에 자격 증명이 없는 Source의 항목은 열리지 않을 수 있다 |
 | 폴더 여부 | 아니요 |
-| 아트 `thumb` | 이미지는 항목 경로(Kodi가 썸네일을 만든다). 비디오는 생략 |
+| 아트 `thumb`, `poster`, `fanart` | 이미지는 셋 다 항목 경로(Kodi가 썸네일을 만든다). 비디오는 아트 없음(`poster`, `fanart`는 2026-12-14 추가) |
 | 사진 정보(`InfoTagPicture`) | 해상도(`width,height`), 촬영 시각(있으면) |
 | 크기 | 파일 크기(바이트, `ListItem` 크기). 저장된 값이 있을 때만. Kodi 사진 정보창의 "파일 크기"(2026-12-05, T252) |
 | 속성 `picturelib.media_type` | `image` 또는 `video` |
 | 속성 `picturelib.added_at` | 등록 시각 `YYYY-MM-DD HH:MM:SS` |
+| 속성 `picturelib.date` | 대표 날짜 `YYYY-MM-DD`: 촬영 시각이 있으면 그 날짜, 없으면 등록 날짜. 항상 있음(2026-12-14 추가) |
+| 속성 `picturelib.year` | 대표 날짜의 연도 `YYYY`. 항상 있음. `/v1/dates?year=`의 값과 같다(2026-12-14 추가) |
 | 속성 `picturelib.taken_at` | 촬영 시각. 없으면 생략 |
 | 속성 `picturelib.last_folder` | 직접 상위 폴더 이름 |
 | 속성 `picturelib.country`, `picturelib.city` | 값이 있고 위치 설정(국가/도시 변환 포함)이 켜져 있을 때만 |
@@ -151,6 +153,7 @@ plugin://script.picturelib/v1/albums?id=system.recently-added&limit=20&reload=$I
 - **공개 전 개정(2026-12-05, 사용자 요청)**: 제한된 Source의 경로를 Kodi처럼 ASCII 대소문자 구분 없이 맞춘다(T251).
 - **공개 전 개정(2026-12-05, 사용자 요청)**: 사진 항목에 파일 크기를 더한다(T252, 추가만).
 - **추가(2026-12-07, 사용자 요청)**: `/v1/albums`에 선택 매개변수 `name`(사용자 앨범을 이름으로 연다, T265)과 `/v1/folders?path=`에 선택 매개변수 `media`(T261)를 더한다. 추가만이므로 `/v1/`을 유지하고 문서 버전을 1.1.0으로 올린다(2026-12-08 사용자 결정).
+- **추가(2026-12-14, 사용자 요청)**: 사진 항목에 속성 `picturelib.date`(대표 날짜 `YYYY-MM-DD`)와 `picturelib.year`(그 연도)를, 이미지 항목에 아트 `poster`·`fanart`를, 폴더 항목에 아트 `fanart`를 더한다(모두 `thumb`와 같은 경로). 추가만이므로 `/v1/`을 유지하고 문서 버전을 1.2.0으로 올린다. `picturelib.added_at`도 지우려 했으나 이 절의 정책대로 `/v1/`에 남긴다(제거는 `/v2/`에서, 2026-12-14 사용자 결정).
 
 ## 7. 계약 테스트
 
