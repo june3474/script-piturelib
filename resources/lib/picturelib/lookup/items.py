@@ -11,7 +11,10 @@
   root is always one of them. Images use their own path as ``thumb``, ``poster`` and ``fanart``;
   video clips have no art. ``picturelib.date`` and ``picturelib.year`` give the representative
   date (the valid ``taken_at``, else the earlier of the valid ``file_mtime`` in local time and
-  ``added_at``; PRD §7.2, T269) as ``YYYY-MM-DD`` and ``YYYY``.
+  ``added_at``; PRD §7.2, T269) as ``YYYY-MM-DD`` and ``YYYY``. ``picturelib.folder1`` to
+  ``picturelib.folder5`` give the first five folder levels counted from the row's Source root
+  (``folder1`` is the root folder itself), as stored; all five are always set, ``""`` for a
+  level that does not exist, and deeper levels are not exposed.
   Images and video clips carry the stored file size, if known, for Kodi's picture info window
   (T252); folder items have none.
 - Location properties are set when the row has the value; :func:`readmodels.picture_rows` has
@@ -138,7 +141,8 @@ def _picture_properties(row: PictureRow) -> dict[str, str]:
         row: The picture.
 
     Returns:
-        The properties; unknown values are left out.
+        The properties; unknown values are left out, except the five folder levels, which are
+        always set (``""`` where a level does not exist).
     """
     properties = {
         "picturelib.media_type": row.media_type,
@@ -147,6 +151,13 @@ def _picture_properties(row: PictureRow) -> dict[str, str]:
         "picturelib.year": row.rep_date[:4],
         "picturelib.last_folder": row.last_folder,
     }
+    # The contract exposes the first five folder levels counted from the listed record's Source
+    # root as folder1-folder5 (external-lookup §4, 1.3.0), passed as stored like last_folder. All
+    # five are always set so a consumer never has to tell a missing property from an empty one: a
+    # level the picture does not reach (None in the row) or an empty one becomes "".
+    levels = (row.folder1, row.folder2, row.folder3, row.folder4, row.folder5)
+    for level, name in enumerate(levels, start=1):
+        properties[f"picturelib.folder{level}"] = name or ""
     if row.taken_at is not None:
         properties["picturelib.taken_at"] = row.taken_at
     properties.update(_location(row))

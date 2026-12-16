@@ -69,6 +69,13 @@ PROPERTIES = (
     "picturelib.year",
     "picturelib.taken_at",
     "picturelib.last_folder",
+    # The folder levels of a picture item (§4, 1.3.0): listed so that _props reads them and every
+    # full property comparison below covers them.
+    "picturelib.folder1",
+    "picturelib.folder2",
+    "picturelib.folder3",
+    "picturelib.folder4",
+    "picturelib.folder5",
     "picturelib.country",
     "picturelib.city",
     "picturelib.latitude",
@@ -3169,6 +3176,11 @@ def test_picture_item_has_every_contract_field(
         "picturelib.year": "2024",
         "picturelib.taken_at": "2024-05-03 11:58:21",
         "picturelib.last_folder": "trip",
+        # Levels from the Source root: its folder (the last segment of the Source's directory),
+        # then trip. Levels 3-5 do not exist: they are "", which _props cannot tell from absent
+        # (tests/unit/test_lookup_items.py checks that they are set).
+        "picturelib.folder1": source.local_dir.name,
+        "picturelib.folder2": "trip",
         "picturelib.latitude": "37.566500",
         "picturelib.longitude": "126.978000",
         "picturelib.country": KOREA,
@@ -3186,7 +3198,7 @@ def test_picture_without_metadata_omits_what_is_unknown(
         make_source: The Source builder.
         get: The request function.
     """
-    _library(library_db, make_source, {"trip/plain.jpg": {}})
+    source, _, _ = _library(library_db, make_source, {"trip/plain.jpg": {}})
 
     (picture,) = get("/v1/lastfolders?name=trip").entries
 
@@ -3198,7 +3210,62 @@ def test_picture_without_metadata_omits_what_is_unknown(
         "picturelib.date": "2024-01-01",
         "picturelib.year": "2024",
         "picturelib.last_folder": "trip",
+        # The folder levels come from the path, not the metadata: present without any of it
+        # (levels 3-5 are "", which _props drops).
+        "picturelib.folder1": source.local_dir.name,
+        "picturelib.folder2": "trip",
     }
+
+
+# The folder properties of a picture item, so the depth test compares only those.
+FOLDER_LEVELS = [f"picturelib.folder{level}" for level in range(1, 6)] + ["picturelib.last_folder"]
+
+
+def test_picture_folder_levels_are_the_first_five_from_the_source_root(
+    library_db: sqlite3.Connection, make_source: SourceBuilder, get: Get
+) -> None:
+    """``folder1``-``folder5`` count from the Source root folder; deeper levels are not exposed.
+
+    ``deep.jpg`` sits seven folders down (``Photos`` and six below it): levels 6 and 7 (``e``,
+    ``f``) have no property, while ``last_folder`` is still ``f``. ``shallow.jpg`` sits three
+    down: ``folder4`` and ``folder5`` do not exist and are empty, so :func:`_props` drops them
+    (that they are set is tested in ``tests/unit/test_lookup_items.py``). The Korean level checks
+    the names pass through as stored (NFC here).
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        get: The request function.
+    """
+    files: Mapping[str, Fields] = {
+        f"2024/{SEOUL}/c/d/e/f/deep.jpg": {},
+        f"2024/{SEOUL}/shallow.jpg": {},
+    }
+    _library(library_db, make_source, files, name="Photos")
+
+    (deep,) = get("/v1/lastfolders?name=f").entries
+    (shallow,) = get(f"/v1/lastfolders?name={quote(SEOUL)}").entries
+
+    levels = [
+        {name: value for name, value in _props(found.item).items() if name in FOLDER_LEVELS}
+        for found in (deep, shallow)
+    ]
+    assert levels == [
+        {
+            "picturelib.folder1": "Photos",
+            "picturelib.folder2": "2024",
+            "picturelib.folder3": SEOUL,
+            "picturelib.folder4": "c",
+            "picturelib.folder5": "d",
+            "picturelib.last_folder": "f",
+        },
+        {
+            "picturelib.folder1": "Photos",
+            "picturelib.folder2": "2024",
+            "picturelib.folder3": SEOUL,
+            "picturelib.last_folder": SEOUL,
+        },
+    ]
 
 
 def test_video_item_has_no_thumb(
