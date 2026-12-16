@@ -72,7 +72,7 @@ def test_addon_id_and_version() -> None:
     # The expected version must equal the ``version`` attribute of addon.xml:
     # change both in the same commit at every release bump (0.2.0 now), so a
     # release is never cut with a stale manifest or a stale expectation.
-    assert (addon.get("id"), addon.get("version")) == ("script.picturelib", "0.2.0")
+    assert (addon.get("id"), addon.get("version")) == ("script.picturelib", "0.2.1")
 
 
 def test_requires_python_abi_of_kodi_20() -> None:
