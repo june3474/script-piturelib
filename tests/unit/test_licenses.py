@@ -8,8 +8,10 @@ under the MIT License, whose copyright and permission notice must travel with th
 automatic poster ``poster_auto.png`` ("color-wand-outline") are Ionicons icons in white too
 (2026-11-19), and so are the lightbulb ``bulb.png`` ("bulb-outline") before the album list's hint
 (2026-11-21, T177) and the album list headings' chevrons ``chevron_down.png`` ("chevron-down") and
-``chevron_forward.png`` ("chevron-forward", 2026-11-21, T178). ``addon.xml`` names them all,
-``LICENSE.txt`` holds the GPL text and
+``chevron_forward.png`` ("chevron-forward", 2026-11-21, T178). The credits for the icons and the
+place data live in ``LICENSE.txt`` and ``README.md``; the ``<license>`` line of ``addon.xml`` names
+each part, and the add-on description no longer carries them (user decision 2026-12-20, research
+R10 addendum). ``LICENSE.txt`` holds the GPL text and
 ``LICENSE.txt`` also opens with an overview (items 1-3) that says which files each part covers,
 before the GPL text (item 4); the separate ``NOTICE.txt`` was merged into it on 2026-11-19 (research
 R14 addendum). Two earlier icon credits

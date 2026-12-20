@@ -1,19 +1,29 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="script.picturelib" name="PictureLib" version="0.2.1" provider-name="dks">
   <requires>
-    <!-- Kodi 20 (Nexus) provides xbmc.python 3.0.1 (research R20). -->
+    <!-- Kodi 20 (Nexus) provides xbmc.python 3.0.1. -->
     <import addon="xbmc.python" version="3.0.1"/>
   </requires>
+  <!-- The service is the FIRST extension point on purpose.
+       Kodi takes the first extension point as the add-on's main type, and that decides
+       what the "Run" button of the add-on information dialog does.
+       Why: this add-on has both a script and a plugin source. "Run" (RunAddon) prefers the plugin,
+       and a plugin without <provides> ends in RunPlugin(<add-on id>), which Kodi cannot resolve,
+       so "Run" closed the dialog and did nothing. Kodi enables "Run" only when the main type is
+       a script or a plugin, so with the service first the button is switched off.
+       "<provides>" is not added to the plugin source to fix the problem that PictureLib is listed
+       twice under Picture add-ons. RunScript(script.picturelib,...) still starts default.py,
+       because RunScript looks up the script extension point itself, not the main type. -->
+  <extension point="xbmc.service" library="service.py"/>
   <extension point="xbmc.python.script" library="default.py">
     <provides>image</provides>
   </extension>
   <extension point="xbmc.python.pluginsource" library="default.py">
     <!-- <provides>image</provides> -->
   </extension>
-  <extension point="xbmc.service" library="service.py"/>
   <extension point="kodi.context.item">
     <menu id="kodi.core.main">
-      <!-- "Recursive slideshow(PictureLib)" (tasks T109, research R11). An infobool cannot read
+      <!-- "Recursive slideshow(PictureLib)". An infobool cannot read
            add-on settings, so the service copies the one menu setting to a Home window property
            that the item reads.
            One item only: Kodi drops a second item with the same menu, library and args at load
@@ -24,7 +34,7 @@
         <label>30420</label>
         <visible>String.IsEqual(Window(Home).Property(PictureLib.Menu.Slideshow),true) + Window.IsActive(pictures) + [String.IsEqual(ListItem.Property(picturelib.kind),album) | [ListItem.IsFolder + !ListItem.IsParentFolder + String.IsEmpty(ListItem.Property(picturelib.kind))]]</visible>
       </item>
-      <!-- "PictureLib...": a folder or a picture file in the Pictures window, not ".." (research R20).
+      <!-- "PictureLib...": a folder or a picture file in the Pictures window, not "..".
            Kodi has no picture-file infobool, so the extensions the scan registers are listed;
            String.IsEqual ignores case. -->
       <item library="context_library.py">
@@ -34,10 +44,10 @@
     </menu>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <summary lang="en_GB">Photo and video clip library with albums for Kodi picture sources</summary>
+    <summary lang="en_GB">Photo and video clip library(DB) for Kodi</summary>
     <summary lang="ko_KR">Kodi 사진 소스의 사진·비디오 클립 라이브러리와 앨범</summary>
-    <description lang="en_GB">PictureLib keeps its own library of the photos and video clips in your picture sources. Browse them by folder, date, and place, organise them into standard and smart albums, and play folders and albums as recursive slideshows. Your original files are never changed. Place names come from GeoNames data (https://www.geonames.org/), licensed under CC BY 4.0. The icons (album_dark.png, album_white.png, arrow_add.png, bulb.png, chevron_down.png, chevron_forward.png, poster_auto.png) are Ionicons icons by Ionic ("images-outline", "arrow-forward", "bulb-outline", "chevron-down", "chevron-forward", "color-wand-outline"), licensed under the MIT License (see LICENSE.txt).</description>
-    <description lang="ko_KR">PictureLib은 사진 소스의 사진과 비디오 클립을 자체 라이브러리로 관리합니다. 폴더, 날짜, 장소별로 탐색하고, 표준 앨범과 스마트 앨범으로 정리하고, 폴더와 앨범을 재귀 슬라이드쇼로 재생할 수 있습니다. 원본 파일은 바꾸지 않습니다. 장소 이름은 GeoNames 데이터(https://www.geonames.org/)를 사용하며, 이 데이터는 CC BY 4.0 라이선스를 따릅니다. 아이콘(album_dark.png, album_white.png, arrow_add.png, bulb.png, chevron_down.png, chevron_forward.png, poster_auto.png)은 Ionic의 Ionicons 아이콘("images-outline", "arrow-forward", "bulb-outline", "chevron-down", "chevron-forward", "color-wand-outline")이며 MIT 라이선스를 따릅니다(LICENSE.txt 참조).</description>
+    <description lang="en_GB">PictureLib stores and manages metadata for pictures and video clips from picture sources. Along with built-in views organized by folder, date, and location, it allows users to create custom image lists for skins and other add-ons.</description>
+    <description lang="ko_KR">PictureLib은 사진 소스의 사진과 비디오 클립을 자체 라이브러리(DB)로 저장·관리합니다. 폴더, 날짜, 장소별 탐색 목록을 기본적으로 제공하고 사용자가 원하는 사진 목록을 앨범으로 저장하여 스킨이나 다른 애드온에서 사용할 수 있습니다.</description>
     <license>GPL-2.0-or-later (code); MIT (icons, Ionicons); CC BY 4.0 (place data). Details: LICENSE.txt</license>
     <platform>all</platform>
     <source>https://github.com/june3474/script-piturelib</source>

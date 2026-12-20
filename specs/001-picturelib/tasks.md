@@ -85,15 +85,16 @@ description: "PictureLib 0.1.0 구현 작업 목록"
     - mypy `strict`, `python_version`, `mypy_path`와 pytest `pythonpath`를 확인한다.
 - [X] T002 [P] `addon.xml`을 만든다.
   - id `script.picturelib`, 버전 `0.1.0`, `xbmc.python` 3.0.1(Kodi 20 Nexus, research R20)
-  - 확장점:
+  - 확장점(이 순서로 둔다. 첫 확장점이 Kodi의 주 타입이다):
+    - `xbmc.service`: `service.py`. 맨 위여야 한다. 주 타입이 스크립트나 플러그인이면 정보창의 Run이 켜지는데, `provides`가 없는 플러그인 소스에서 Run은 아무것도 시작하지 못한다(Tier 2 2026-12-20, research R20 addendum). 대가로 정보창 Type이 "Services"로 보이고 My add-ons의 Services·Context menus에도 나온다
     - `xbmc.python.script`: `default.py`, `<provides>image</provides>`
     - `xbmc.python.pluginsource`: `default.py`, `<provides>`는 두지 않는다(Tier 2 2026-11-16: 두 확장점이 모두 `image`를 선언하면 Picture add-ons에 PictureLib이 두 번 나온다. 사용자 결정)
-    - `xbmc.service`: `service.py`
     - `kodi.context.item`: 메뉴 항목은 US1(T062)과 US4(T109)에서 채운다
-    - `xbmc.addon.metadata`: 요약·설명(en_gb, ko_kr). GeoNames CC BY 4.0 출처 표시(research R10)
+    - `xbmc.addon.metadata`: 요약·설명(en_gb, ko_kr). 설명에는 출처를 적지 않는다. GeoNames CC BY 4.0과 Ionicons MIT 출처 표시는 `LICENSE.txt`·README와 `<license>` 한 줄에 둔다(research R10 addendum 2026-12-20, 사용자 결정)
   - 테스트는 `tests/unit/test_resources_xml.py`에 먼저 쓴다(헌법 원칙 IV).
     - id, 버전, `xbmc.python` 3.0.1 import를 확인한다.
     - 확장점 4개의 존재와 `library` 값, 스크립트의 `<provides>image</provides>`와 플러그인 소스에 `<provides>`가 없음을 확인한다.
+    - 주 타입(첫 확장점)이 스크립트나 플러그인 소스인데 플러그인 소스에 `<provides>`가 없는 조합이 아님을 확인한다(Run 버튼, Tier 2 2026-12-20).
     - 메타데이터의 두 언어 요약과 GeoNames 출처 문구를 확인한다.
     - 진입점 파일이 실제로 있는지는 T006 이후 T042에서 확인한다.
 - [X] T003 [P] plan.md 구조대로 패키지 골격을 만든다.

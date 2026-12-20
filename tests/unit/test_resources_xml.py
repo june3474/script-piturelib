@@ -6,6 +6,8 @@ manager T090.
 Kodi reads the manifest to decide how the addon is installed and run. A wrong ``xbmc.python``
 version keeps it from installing on Kodi 20, a missing extension point drops the script, plugin,
 service, or context menu, and a ``library`` pointing at the wrong file runs the wrong entry point.
+The first extension point is the add-on's main type, which decides whether the information dialog's
+"Run" button is on (Tier 2, 2026-12-20).
 
 The window XML cannot run here: its controls must have the IDs and types ``ui/album_list.py`` and
 ``ui/standard_manager.py`` use (``ui/common.py`` constants), or Kodi raises "Non-Existent Control"
@@ -50,6 +52,24 @@ def _extensions(point: str) -> list[ET.Element]:
         The matching elements, in document order.
     """
     return [e for e in _addon().findall("extension") if e.get("point") == point]
+
+
+def _main_type() -> str:
+    """Name the extension point Kodi takes as the add-on's main type.
+
+    Kodi builds the add-on's types from its extension points in document order and takes the first
+    one as the main type; the metadata is read separately and is not a type (Kodi 21.3,
+    ``CAddonInfoBuilder``). The information dialog's buttons and Kodi's add-on lists follow it.
+
+    Returns:
+        The ``point`` attribute of that extension element.
+    """
+    metadata = ("xbmc.addon.metadata", "kodi.addon.metadata")
+    return next(
+        e.get("point") or ""
+        for e in _addon().findall("extension")
+        if e.get("point") not in metadata
+    )
 
 
 def _metadata_texts(tag: str) -> dict[str, str]:
@@ -354,6 +374,23 @@ def test_plugin_source_declares_no_content_so_picture_add_ons_lists_one_entry() 
     assert extension.find("provides") is None
 
 
+def test_run_button_is_off_while_the_plugin_source_declares_no_content() -> None:
+    """Kodi's "Run" button must not be on when it cannot start anything (Tier 2, 2026-12-20).
+
+    The information dialog's "Run" runs ``RunAddon``, which prefers the plugin source over the
+    script. A plugin source without ``provides`` ends in ``RunPlugin(<add-on id>)``, which Kodi
+    cannot resolve, so the dialog closed and nothing started. Kodi turns "Run" on only for a script
+    or a plugin source as the main type, so the main type has to be something else (the service)
+    for as long as the plugin source declares no content. Content on the plugin source would make
+    "Run" work, but lists PictureLib twice under Picture add-ons (the test above).
+    """
+    (extension,) = _extensions("xbmc.python.pluginsource")
+    run_starts_nothing = extension.find("provides") is None
+    run_is_on = _main_type() in ("xbmc.python.script", "xbmc.python.pluginsource")
+
+    assert not (run_starts_nothing and run_is_on), f"main type {_main_type()} turns on a dead Run"
+
+
 @pytest.mark.parametrize("lang", ["en_gb", "ko_kr"])
 def test_metadata_has_summary_in_language(lang: str) -> None:
     """The add-on browser has a summary in each supported language.
@@ -362,56 +399,6 @@ def test_metadata_has_summary_in_language(lang: str) -> None:
         lang: Lower-cased Kodi language code.
     """
     assert _metadata_texts("summary").get(lang, "").strip()
-
-
-@pytest.mark.parametrize("lang", ["en_gb", "ko_kr"])
-def test_description_credits_geonames_under_cc_by(lang: str) -> None:
-    """The description in each language credits GeoNames, as CC BY 4.0 requires (research R10).
-
-    Args:
-        lang: Lower-cased Kodi language code.
-    """
-    description = _metadata_texts("description").get(lang, "")
-
-    assert "GeoNames" in description
-    assert "CC BY 4.0" in description
-
-
-@pytest.mark.parametrize("lang", ["en_gb", "ko_kr"])
-def test_description_credits_the_icons_to_ionicons_under_mit(lang: str) -> None:
-    """The description names every icon, Ionicons, the MIT License and ``LICENSE.txt``.
-
-    The album icons ``album_dark.png`` and ``album_white.png`` are the Ionicons icon
-    "images-outline" (MIT, user decisions 2026-11-17); they replaced a freeiconspng.com icon, which
-    the description must no longer credit. ``arrow_add.png`` and ``poster_auto.png`` are Ionicons
-    icons too (2026-11-19), and so are ``bulb.png`` (T177), ``chevron_down.png`` and
-    ``chevron_forward.png`` (T178), each credited with its Ionicons name.
-
-    Args:
-        lang: Lower-cased Kodi language code.
-    """
-    description = _metadata_texts("description").get(lang, "")
-
-    credits = (
-        "album_dark.png",
-        "album_white.png",
-        "arrow_add.png",
-        "bulb.png",
-        "chevron_down.png",
-        "chevron_forward.png",
-        "poster_auto.png",
-        '"images-outline"',
-        '"arrow-forward"',
-        '"bulb-outline"',
-        '"chevron-down"',
-        '"chevron-forward"',
-        '"color-wand-outline"',
-        "Ionicons",
-        "MIT",
-        "LICENSE.txt",
-    )
-    assert [w for w in credits if w not in description] == []
-    assert "freeiconspng.com" not in description
 
 
 ENTRY_POINTS = (

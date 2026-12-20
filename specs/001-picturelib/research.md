@@ -2751,6 +2751,44 @@ Claude가 JSON-RPC로 조작하고 화면 문구와 컨트롤을 읽었다(Q15j,
   따른다(`tzname`·`%z`와 같은 값). `tier2-claude` 프로필은 설정이 기본값 `zoneinfo/ROK`(Kodi가 `/etc/localtime` 링크 경로에서 얻은 값을
   glibc가 해석하지 못해 UTC가 된다)라 `Asia/Seoul`로 바꾼 뒤 확인했다. 사용자 Kodi와 `kodi` 프로필은 처음부터 `Asia/Seoul`이다.
 
+### R20 addendum (2026-12-20): 정보창의 Run 버튼과 `addon.xml` 확장점 순서
+
+**문제(Tier 2, 사용자 보고).** Add-on 정보창에서 PictureLib의 Run을 누르면 창이 닫히고 아무 일도 일어나지 않는다. 로그에도 흔적이 없다. 스킨과 무관하다(Run은 Kodi 내장 버튼 12이고 Estuary도 같다).
+
+**원인(Kodi 21.3-Omega 소스).**
+- `CGUIDialogAddonInfo::OnSelect`(`xbmc/addons/gui/GUIDialogAddonInfo.cpp`)는 창을 닫고, `CanOpen()`(주 타입이 플러그인) 또는 `CanRun()`(주 타입이 스크립트)이면 `RunAddon(<id>)`를 실행한다. 버튼도 같은 조건일 때만 켜진다. 주 타입이 둘 다 아니면 꺼진다.
+- 주 타입은 `addon.xml`의 첫 확장점이다(`CAddonInfoBuilder::ParseXML`: `m_mainType = m_types[0].Type()`. 메타데이터는 타입에 들어가지 않는다).
+- `RunAddon`(`xbmc/interfaces/builtins/AddonBuiltins.cpp`)은 스크립트보다 먼저 `GetAddon(id, PLUGIN)`을 찾는다. `CAddonInfo::HasType`은 보조 확장점도 맞으므로, 스크립트와 플러그인을 둘 다 가진 이 애드온은 플러그인 분기로 간다. 거기서 `provides`(video·audio·executable·image·game)가 하나도 없으면 `RunPlugin(<id>)`를 부르는데, `CPluginDirectory::RunScriptWithParams`는 `plugin://` 주소가 아니라서 호스트 이름이 비어 있다고 보고 로그 없이 `false`를 돌려준다. 그래서 창이 닫히고 아무 일도 없다.
+- `RunScript(script.picturelib,…)`는 스크립트 확장점으로 찾아 `default.py`를 실행하므로 주 타입과 무관하다(아래 실기로 확인).
+
+**고르지 않은 안.** 플러그인 소스에 `<provides>`를 준다. Run은 동작하지만 값이 곧 나열되는 목록이 된다. `executable`은 Programs 목록에, `image`는 Picture add-ons에 두 번(위 2026-11-16 결정) 나온다. 스킨에서만 Run을 숨기는 안은 다른 스킨에서는 그대로 남아 고르지 않았다.
+
+**결정(사용자, 2026-12-20).** `xbmc.service`를 첫 확장점으로 올려 주 타입을 service로 한다. Run이 꺼진다. 스크립트의 `<provides>image</provides>`는 그대로라 Picture add-ons에는 하나만 나온다. 위 2026-11-16 기록의 "첫 번째 확장점(스크립트)"은 이제 두 번째 확장점이다.
+
+**Tier 2 확인(2026-12-20, Kodi 21.3, 별도 프로필, 빈 사진 소스, JSON-RPC와 `kodi-send`로 구동).** 현재 순서(스크립트 첫째)와 바꾼 순서(서비스 첫째)를 같은 방법으로 비교했다.
+(1) 정보창: Run(`Control.IsEnabled(12)`) true → false, Type "Script" → "Services". Settings(9)·Versions(14)·Disable(7) 단추는 그대로 켜져 있다.
+(2) 목록: Pictures ▸ Add-ons(`addons://sources/image/`)에 PictureLib 1개 → 1개. Programs·Video·Audio·Game 소스 목록은 0개 → 0개. My add-ons는 Picture add-ons 1개로 같고, Services에 PictureLib이 더해지며(Version Check 옆), Context menus 범주가 새로 생겨 PictureLib 1개가 들어간다.
+(3) 동작: `RunScript(script.picturelib,action=update)`는 `default.py`를 시작해 정상 종료했고, `service.py`는 부팅 때 1회, 플러그인 `/v1/albums?id=system.random`도 응답했다(빈 라이브러리). PictureLib 관련 오류·경고는 로그에 0건이었다. 두 순서 모두 같다.
+(4) 코드는 `getAddonInfo`로 `path`와 `version`만 읽어 타입에 의존하지 않는다. `addon.xml`을 읽는 테스트 파일 9개(699개)가 바뀐 순서에서 통과했다(이 시험을 더하기 전).
+Kodi는 새로 발견한 애드온을 사용자 비활성 상태(`DisabledReason` 1)로 둔다. 새 프로필에서는 `Addons.SetAddonEnabled`로 켜야 목록과 `RunScript`에 나타난다.
+
+**부작용(사용자가 받아들임).** 정보창 Type이 "Services"로 보이고, My add-ons의 Services와 Context menus에도 나온다. Run으로는 설정을 열 수 없다. 설정은 Settings 단추로 연다.
+
+**시험.** `tests/unit/test_resources_xml.py::test_run_button_is_off_while_the_plugin_source_declares_no_content`. 순서 글자가 아니라 Kodi의 규칙(첫 확장점이 주 타입, 스크립트나 플러그인이면 Run이 켜짐)과 "`provides`가 없는 플러그인 소스의 Run은 아무것도 시작하지 못한다"를 함께 본다. 테스트를 먼저 썼고 원래 순서(git HEAD)에서 `main type xbmc.python.script turns on a dead Run`으로 실패함을 본 뒤, 지금 순서에서 통과함을 확인했다. 변이: 스크립트나 플러그인 소스를 첫째로 두기, service를 지우기, 메타데이터를 앞에 두기는 실패하고, 컨텍스트 항목을 첫째로 두기와 플러그인에 `provides`를 주기는 통과한다(둘 다 Run이 정상이다).
+
+### R10 addendum (2026-12-20): GeoNames·Ionicons 출처 표시를 애드온 설명에서 `LICENSE.txt`·README·`<license>`로 옮긴다
+
+**결정(사용자, 2026-12-20).** 애드온 설명(`addon.xml`의 en_GB, ko_KR `<description>`)을 짧게 고치면서 GeoNames와 Ionicons의 출처 표시를 설명에서 뺐다. R10과 2026-11-17 기록의 "`addon.xml` 설명과 README에 표시"는 아래로 바뀐다. 법적으로 충분한지는 따로 검토하지 않았고 사용자가 정했다.
+
+**표시하는 곳.**
+- `LICENSE.txt` 개요: 2항에 아이콘별 Ionicons 원본 파일·버전과 MIT 저작권·허가 고지, 3항에 CC BY 4.0, GeoNames 주소와 데이터 파일(`resources/data/geonames-cities15000.tsv.gz`).
+- 아이콘 폴더의 `LICENSE-icons.txt`와 README의 라이선스 항목(Ionicons MIT, GeoNames CC BY 4.0 링크).
+- `addon.xml`의 `<license>` 한 줄: "GPL-2.0-or-later (code); MIT (icons, Ionicons); CC BY 4.0 (place data). Details: LICENSE.txt". Kodi 21.3은 스킨에 애드온 라이선스 정보 라벨을 주지 않아(`GUIInfoLabels.h`의 `LISTITEM_ADDON_*`에 없다) 정보창에는 이 줄이 나오지 않는다. 그래서 사용자가 Kodi 정보창에서 출처를 볼 수는 없게 된다.
+
+**시험.** 설명에 출처를 요구하던 `test_description_credits_geonames_under_cc_by`와 `test_description_credits_the_icons_to_ionicons_under_mit`(각각 en_gb·ko_kr, 4건)을 지웠다. 같은 내용을 새 위치에서 지키는 시험은 그대로다(`tests/unit/test_licenses.py`: 장소 데이터 항 `test_overview_place_data_section_credits_geonames_under_cc_by`, 아이콘 항과 MIT 고지, `<license>` 한 줄). `freeiconspng.com` 같은 옛 크레딧이 돌아오지 못하게 하는 `test_no_shipped_file_keeps_an_obsolete_icon_credit`은 `addon.xml`을 포함해 계속 지킨다. README의 표시에는 시험이 없다.
+
+**옛 기록.** R10(2026-11-16·17)과 tasks.md 완료 항목에 있는 "설명에 표시"는 당시의 이력이라 그대로 두었다. 지금의 사양은 tasks.md T002의 `xbmc.addon.metadata` 줄에 반영했다.
+
 ## 미해결 항목
 
 | 항목 | 상태 | 처리 |
