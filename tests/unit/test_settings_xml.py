@@ -41,7 +41,14 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SETTINGS = REPO_ROOT / "resources" / "settings.xml"
 LANGUAGE_DIR = REPO_ROOT / "resources" / "language"
 
-DEFAULT_GLOBS = "folder.jpg"  # PRD §7.3.3; case is ignored by default
+# PRD §7.3.3; case is ignored by default. Folder art and media-center artwork stay out of the
+# library (user decision 2026-12-24). ``landscape`` and ``thumb`` carry ``.*`` because a pattern
+# without ``/`` has to match the whole file name, extension included.
+DEFAULT_GLOBS = "folder.jpg|landscape.*|thumb.*|poster*|fanart*"
+
+# PRD §7.3.3: thumbnail folders stay out of the library (user decision 2026-12-24). The second
+# pattern is needed because ``thumb*`` does not match a hidden folder such as ``.thumbnails``.
+DEFAULT_PATH_GLOBS = "thumb*|.thumb*"
 
 PRD_SETTINGS = [
     ("library", "autoupdate", "boolean", "false"),
@@ -49,7 +56,7 @@ PRD_SETTINGS = [
     ("library", "scan_exclude_videos", "boolean", "false"),
     ("library", "exclude_case_sensitive", "boolean", "false"),
     ("library", "exclude_file_globs", "string", DEFAULT_GLOBS),
-    ("library", "exclude_path_globs", "string", ""),
+    ("library", "exclude_path_globs", "string", DEFAULT_PATH_GLOBS),
     ("library", "location_enabled", "boolean", "true"),
     ("library", "location_geocode", "boolean", "true"),
     ("library", "recent_album_count", "integer", "100"),

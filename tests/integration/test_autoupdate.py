@@ -491,6 +491,84 @@ def test_record_of_a_file_deleted_from_disk_is_deleted(
     assert _notifications(kodi) == ["Automatic update done: deleted 1 records"]
 
 
+def test_records_matching_the_exclusion_patterns_are_deleted_without_asking(
+    kodi: fakekodi.State,
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    jpeg_bytes: JpegBuilder,
+) -> None:
+    """With the confirmation off, matches go like other targets and are counted in the result.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+    """
+    source = _photos(make_source, jpeg_bytes)
+    kodi.settings["exclude_file_globs"] = "a.jpg"
+    kodi.settings["exclude_path_globs"] = "sub"
+    _turn_on(kodi)
+    _forget_setup(kodi)
+
+    deleted = autoupdate.run()
+
+    assert deleted == 2
+    assert _records(library_db) == [(str(source.local_dir), "b.jpg")]
+    assert _questions(kodi) == []
+    assert _notifications(kodi) == ["Automatic update done: deleted 2 records"]
+
+
+def test_unanswered_question_keeps_the_records_matching_the_patterns(
+    kodi: fakekodi.State,
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    jpeg_bytes: JpegBuilder,
+) -> None:
+    """The question has the manual clean's pattern line; its timeout (a no) deletes nothing.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+    """
+    _photos(make_source, jpeg_bytes)
+    kodi.settings["exclude_file_globs"] = "a.jpg"
+    _turn_on(kodi, confirm=True)
+    kodi.script_dialog("yesno", False)
+
+    deleted = autoupdate.run()
+
+    assert _questions(kodi) == [
+        CONFIRM + "To remove: 1 records[CR]Of these, only because of exclusion patterns: 1 records"
+    ]
+    assert (deleted, len(_records(library_db))) == (0, 3)
+
+
+def test_only_matching_records_below_an_empty_root_are_deleted(
+    kodi: fakekodi.State,
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    jpeg_bytes: JpegBuilder,
+) -> None:
+    """The unmounted-drive protection keeps ``usb``'s records, except the one a pattern matches.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+    """
+    _, usb = _near_and_empty_usb(make_source, jpeg_bytes)
+    kodi.settings["exclude_path_globs"] = "sub"
+    _turn_on(kodi)
+
+    autoupdate.run()
+
+    assert [rel for root, rel in _records(library_db) if root == str(usb)] == ["a.jpg", "b.jpg"]
+
+
 def test_removed_inner_source_loses_its_records_and_the_outer_records_stay(
     kodi: fakekodi.State,
     library_db: sqlite3.Connection,
@@ -918,7 +996,7 @@ def test_question_names_the_unreachable_source_as_the_manual_clean_does(
     autoupdate.run()
 
     assert _questions(kodi) == [
-        CONFIRM + f"To remove: 1 records[CR]Not checked, cannot be reached: {far.local_dir}"
+        CONFIRM + f"To remove: 1 records[CR]Files not checked, cannot be reached: {far.local_dir}"
     ]
 
 
@@ -1652,7 +1730,7 @@ def test_log_tells_the_runs_steps_and_counts(
         "[script.picturelib] auto update: start, 2 sources",
         "[script.picturelib] auto update: scan added 0 files, updated 0 files,"
         " excluded 0 files, failed 0 items",
-        "[script.picturelib] auto update: clean found 1 invalid and 0 orphaned records,"
+        "[script.picturelib] auto update: clean found 1 invalid, 0 orphaned and 0 excluded records,"
         " 1 empty-root and 0 unreachable sources",
         "[script.picturelib] auto update: asked before deleting 1 records, answer yes",
         "[script.picturelib] auto update: deleted 1 records",

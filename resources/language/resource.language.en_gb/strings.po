@@ -867,7 +867,7 @@ msgstr ""
 #. credentials separated by ", ". #30406: records of Sources removed from Kodi, already counted in
 #. #30119. #30407: Sources whose folder lists nothing, maybe an unmounted drive; accepting the
 #. confirmation deletes their records too. #30408: Sources that could not be opened; their records
-#. are kept, also shown alone as a notice
+#. are kept unless an exclusion pattern matches them (#30441), also shown alone as a notice
 msgctxt "#30406"
 msgid "Of these, from sources no longer in Kodi: {count} records"
 msgstr ""
@@ -877,7 +877,7 @@ msgid "Warning: these sources are empty, maybe not mounted. Their {count} record
 msgstr ""
 
 msgctxt "#30408"
-msgid "Not checked, cannot be reached: {sources}"
+msgid "Files not checked, cannot be reached: {sources}"
 msgstr ""
 
 #. Clean found nothing to delete
@@ -996,6 +996,12 @@ msgid "Library cleaned: removed {count} vanished path conditions"
 msgstr ""
 
 # Import and export (30500-30599)
+
+#. Clean summary line after #30406 (PRD §7.4.1): {count} records that an exclusion glob pattern
+#. matches and nothing else would delete; already counted in #30119
+msgctxt "#30441"
+msgid "Of these, only because of exclusion patterns: {count} records"
+msgstr ""
 
 #. Export progress, its only stage: write each picture record and album to the file (research R15)
 msgctxt "#30500"
@@ -1297,7 +1303,7 @@ msgstr ""
 
 #. Help of the setting #30603 "Update library on startup"
 msgctxt "#30653"
-msgid "Each time Kodi starts, scan all picture sources for new files and delete records that are no longer valid."
+msgid "Each time Kodi starts, scan all picture sources for new files and delete records that are no longer valid or match the exclusion patterns."
 msgstr ""
 
 #. Help of the setting #30604 "Confirm before deleting during automatic update"
@@ -1337,7 +1343,7 @@ msgstr ""
 
 #. Help of the button #30611 "Clean library"
 msgctxt "#30661"
-msgid "Delete records of missing files and of files outside the current sources, after a summary and your confirmation."
+msgid "Delete records of files missing, outside the current sources or matching the exclusion patterns, after a summary and your confirmation."
 msgstr ""
 
 #. Help of the button #30612 "Export"
@@ -1372,12 +1378,12 @@ msgstr ""
 
 #. Help of the setting #30625 "File (glob)"
 msgctxt "#30675"
-msgid "File names or paths to skip, such as *.png or /2024/*.jpg. Separate patterns with |."
+msgid "File names or paths to skip, such as *.png or /2024/*.jpg. Separate patterns with |. Cleaning and updates delete matching records."
 msgstr ""
 
 #. Help of the setting #30626 "Path (glob)"
 msgctxt "#30676"
-msgid "Folders to skip with everything below them, such as raw or /2024/raw. Separate patterns with |."
+msgid "Folders to skip with everything below them, such as raw or /2024/raw. Separate patterns with |. Cleaning and updates delete matching records."
 msgstr ""
 
 #. Help of the setting #30627 "Recent"

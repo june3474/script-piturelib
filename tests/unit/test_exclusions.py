@@ -230,9 +230,38 @@ def test_empty_pattern_text_excludes_nothing() -> None:
     ],
 )
 def test_default_settings_exclude_the_folder_poster_in_any_case(rel_path: str, want: bool) -> None:
-    """The shipped defaults (``folder.jpg``, case ignored) skip ``folder.jpg`` in any case.
+    """The shipped defaults (case ignored) skip ``folder.jpg`` in any case.
 
     User decision 2026-12-06: with case sensitivity on only ``folder.jpg`` itself is skipped.
+    """
+    case_sensitive = settings.exclude_case_sensitive()
+
+    assert _globs_exclude(settings.exclude_file_globs(), rel_path, case_sensitive) is want
+
+
+# The kept names guard the pattern shapes: ``thumb*`` would also skip ``thumbnail.jpg``, and
+# ``*poster*`` would skip ``myposter.jpg``.
+@pytest.mark.parametrize(
+    ("rel_path", "want"),
+    [
+        pytest.param("landscape.png", True, id="landscape"),
+        pytest.param("thumb.jpg", True, id="thumb"),
+        pytest.param("poster.jpg", True, id="poster"),
+        pytest.param("poster-x.jpg", True, id="poster-suffix"),
+        pytest.param("FanArt1.jpg", True, id="fanart-mixed-case-number"),
+        pytest.param("여행/서울/Thumb.PNG", True, id="below-hangul-folders"),
+        pytest.param("landscape1.jpg", False, id="landscape-suffix"),
+        pytest.param("thumbnail.jpg", False, id="longer-word"),
+        pytest.param("myposter.jpg", False, id="poster-inside-name"),
+        pytest.param("myfanart.jpg", False, id="fanart-inside-name"),
+        pytest.param("poster/a.jpg", False, id="folder-name-only"),
+        pytest.param("a.jpg", False, id="ordinary-picture"),
+    ],
+)
+def test_default_settings_exclude_media_center_artwork(rel_path: str, want: bool) -> None:
+    """The shipped defaults skip media-center artwork files and keep similarly named pictures.
+
+    User decision 2026-12-24.
     """
     case_sensitive = settings.exclude_case_sensitive()
 
@@ -488,6 +517,32 @@ def test_path_glob_trailing_slash_is_dropped_once(pattern: str, rel_path: str, w
 def test_path_glob_cjk_matches_whatever_the_normal_form(pattern: str, rel_path: str) -> None:
     """Folder names in CJK match across NFC and NFD, as disks report either (research R6)."""
     assert _folders_exclude(pattern, rel_path) is True
+
+
+# The kept names guard the pattern shapes: ``*thumb*`` would also skip ``mythumbs``, and a path
+# pattern must never match a file name.
+@pytest.mark.parametrize(
+    ("rel_path", "want"),
+    [
+        pytest.param("thumb/a.jpg", True, id="exact-name"),
+        pytest.param("Thumbs/a.jpg", True, id="case-ignored"),
+        pytest.param("2024/thumbnails/x/b.jpg", True, id="nested-with-subfolder"),
+        pytest.param(".thumbnails/a.jpg", True, id="hidden"),
+        pytest.param("여행/서울/.Thumbs/사진.jpg", True, id="hidden-below-hangul-folders"),
+        pytest.param("thumb_a.jpg", False, id="file-at-root"),
+        pytest.param("2024/thumb_a.jpg", False, id="file-in-ordinary-folder"),
+        pytest.param("mythumbs/a.jpg", False, id="thumb-inside-name"),
+        pytest.param("2024/a.jpg", False, id="ordinary-folder"),
+    ],
+)
+def test_default_settings_exclude_thumbnail_folders(rel_path: str, want: bool) -> None:
+    """The shipped path patterns skip thumbnail folders at any depth and keep other folders.
+
+    User decision 2026-12-24.
+    """
+    case_sensitive = settings.exclude_case_sensitive()
+
+    assert _folders_exclude(settings.exclude_path_globs(), rel_path, case_sensitive) is want
 
 
 @pytest.mark.parametrize(

@@ -9,7 +9,10 @@ Rules come from PRD §7.4.1, §7.4.2, §7.9 and research R3 item 6, R15:
   records whose owning Source (``source_root``) is no longer a Picture Source, whatever their
   files. Only that Source's records: in nested Sources the outer Source's record of the same file
   stays, while album members pointing at a deleted record go.
-- A Source whose root cannot be opened is not judged; it is named in the summary or in a notice.
+- Also targets: records of current Sources matching the exclusion glob patterns below their own
+  Source root, even where the disk cannot be judged (2026-12-24). A record has one reason only.
+- The files of a Source whose root cannot be opened are not judged; it is named in the summary or
+  in a notice.
   A Source whose root opens but lists nothing (an unmounted path) is named in a warning line of
   the summary; its records go only if the user accepts that summary.
 - Counts are records. Declining, cancelling the validity check, or a failure changes nothing.
@@ -30,6 +33,7 @@ from typing import Callable, Mapping, Sequence
 
 import fakekodi
 import pytest
+import xbmc
 import xbmcgui
 from fakekodi import ProgressUpdate, Source
 from picturelib.domain.smart import Condition
@@ -39,6 +43,7 @@ from picturelib.library.clean import CleanPlan
 from picturelib.library.deletion import Album, DeletionPlan
 from picturelib.library.scan import scan
 from picturelib.storage import db
+from picturelib.storage import exclusions as exclusion_paths
 
 from integration.library_builder import smart_album, smart_query
 
@@ -513,7 +518,7 @@ def test_summary_without_removed_sources_has_no_orphan_line(
 
 
 def test_summary_shows_every_count_with_thousands_separators(kodi: fakekodi.State) -> None:
-    """The record, orphaned and empty-root counts are grouped by thousands, as the scan shows.
+    """Every count of the summary is grouped by thousands, as the scan shows.
 
     Args:
         kodi: The fake Kodi state.
@@ -524,15 +529,17 @@ def test_summary_shows_every_count_with_thousands_separators(kodi: fakekodi.Stat
         empty_root=list(range(10_000, 12_000)),
         unreachable_sources=[],
         empty_root_sources=["/media/usb"],
-        dry_run=DeletionPlan(3_244, [], []),
+        dry_run=DeletionPlan(4_744, [], []),
+        excluded=list(range(20_000, 21_500)),
     )
     kodi.script_dialog("yesno", False)
 
     clean.confirm(plan)
 
     assert _questions(kodi) == [
-        CONFIRM + "To remove: 3,244 records"
+        CONFIRM + "To remove: 4,744 records"
         "[CR]Of these, from sources no longer in Kodi: 1,234 records"
+        "[CR]Of these, only because of exclusion patterns: 1,500 records"
         "[CR]Warning: these sources are empty, maybe not mounted."
         " Their 2,000 records are included: /media/usb"
     ]
@@ -720,7 +727,7 @@ def test_summary_names_unreachable_sources_without_credentials(
     clean.clean_library()
 
     assert _questions(kodi) == [
-        CONFIRM + "To remove: 1 records[CR]Not checked, cannot be reached: smb://nas/nas"
+        CONFIRM + "To remove: 1 records[CR]Files not checked, cannot be reached: smb://nas/nas"
     ]
 
 
@@ -750,7 +757,7 @@ def test_only_an_unreachable_source_is_reported_without_asking(
     assert deleted == 0
     assert _questions(kodi) == []
     assert _notifications(kodi)[shown:] == [
-        f"Not checked, cannot be reached: {far.local_dir}",
+        f"Files not checked, cannot be reached: {far.local_dir}",
         NOTHING,
     ]
     assert bumps == []
@@ -1003,6 +1010,312 @@ def test_plan_leaves_the_library_unchanged(
     assert plan.dry_run.albums_to_delete != []
     assert list(library_db.iterdump()) == before
     assert not library_db.in_transaction
+
+
+# --- records matching the exclusion patterns (PRD §7.4.1, user decision 2026-12-24) --------------
+
+A, B, C = "a.jpg", "b.jpg", "sub/c.jpg"
+
+
+@pytest.mark.parametrize(
+    ("changed", "kept"),
+    [
+        pytest.param({"exclude_file_globs": "b.jpg"}, [A, C], id="file-name"),
+        pytest.param({"exclude_file_globs": "sub/*"}, [A, B], id="file-path"),
+        pytest.param({"exclude_file_globs": "/c.jpg"}, [A, B, C], id="file-anchored-elsewhere"),
+        pytest.param({"exclude_path_globs": "sub"}, [A, B], id="folder"),
+        pytest.param({"exclude_path_globs": "b.jpg"}, [A, B, C], id="folder-glob-on-a-file"),
+        pytest.param({"exclude_file_globs": "B.JPG"}, [A, C], id="case-ignored-by-default"),
+        pytest.param(
+            {
+                "exclude_file_globs": "B.JPG",
+                "exclude_path_globs": "SUB",
+                "exclude_case_sensitive": True,
+            },
+            [A, B, C],
+            id="case-sensitive",
+        ),
+        pytest.param({"exclude_file_globs": ""}, [A, B, C], id="no-pattern"),
+        pytest.param({"exclude_file_globs": "[abc|b.jpg"}, [A, C], id="invalid-one-ignored"),
+    ],
+)
+def test_records_matching_the_exclusion_patterns_are_deleted(
+    kodi: fakekodi.State,
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    jpeg_bytes: JpegBuilder,
+    changed: dict[str, bool | int | str],
+    kept: list[str],
+) -> None:
+    """The files are all on disk and registered before the patterns are set, as the scan matches.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+        changed: The exclusion settings changed after the scan.
+        kept: The records that stay.
+    """
+    source = _photos(make_source, jpeg_bytes)
+    before = _tree_state(source.local_dir)
+    kodi.settings.update(changed)
+    kodi.script_dialog("yesno", True)
+
+    deleted = clean.clean_library()
+
+    assert [rel for _, rel in _records(library_db)] == kept
+    assert deleted == 3 - len(kept)
+    assert _tree_state(source.local_dir) == before
+
+
+@pytest.mark.parametrize(
+    "changed", [{"exclude_file_globs": "가족.*"}, {"exclude_path_globs": "여행"}]
+)
+def test_korean_patterns_match_records_in_disk_spelling(
+    kodi: fakekodi.State,
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    jpeg_bytes: JpegBuilder,
+    changed: dict[str, bool | int | str],
+) -> None:
+    """A typed (NFC) pattern matches the NFD name or folder stored in the record.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+        changed: The exclusion setting changed after the scan.
+    """
+    korean = f"{YEOHAENG_NFD}/{GAJOK_NFD}.jpg"
+    source = make_source({korean: jpeg_bytes(), "a.jpg": jpeg_bytes()}, name="pics")
+    scan([source.path])
+    kodi.settings.update(changed)
+    kodi.script_dialog("yesno", True)
+
+    clean.clean_library()
+
+    assert _records(library_db) == [(str(source.local_dir), "a.jpg")]
+
+
+@pytest.mark.parametrize(
+    ("pattern", "gone"),
+    [
+        pytest.param("trip/a.jpg", ("", "trip/a.jpg"), id="outer-record"),
+        pytest.param("/a.jpg", ("/trip", "a.jpg"), id="inner-record"),
+    ],
+)
+def test_pattern_is_matched_below_each_records_own_source(
+    kodi: fakekodi.State,
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    jpeg_bytes: JpegBuilder,
+    pattern: str,
+    gone: tuple[str, str],
+) -> None:
+    """Of the two records of ``trip/a.jpg`` only that of the Source the pattern fits goes.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+        pattern: The ``exclude_file_globs`` setting.
+        gone: The deleted record: its Source root below ``pics``, and its relative path.
+    """
+    source = _nested(kodi, make_source, jpeg_bytes)
+    root = str(source.local_dir)
+    before = _records(library_db)
+    kodi.settings["exclude_file_globs"] = pattern
+    kodi.script_dialog("yesno", True)
+
+    clean.clean_library()
+
+    assert set(before) - set(_records(library_db)) == {(root + gone[0], gone[1])}
+
+
+def test_summary_counts_the_records_only_the_patterns_delete(
+    kodi: fakekodi.State,
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    jpeg_bytes: JpegBuilder,
+) -> None:
+    """All three match, ``a.jpg`` is also gone from disk: 3 to delete, 2 only by the pattern.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+    """
+    source = _photos(make_source, jpeg_bytes)
+    (source.local_dir / "a.jpg").unlink()
+    kodi.settings["exclude_file_globs"] = "*.jpg"
+    kodi.script_dialog("yesno", False)
+
+    deleted = clean.clean_library()
+
+    assert _questions(kodi) == [
+        CONFIRM + "To remove: 3 records[CR]Of these, only because of exclusion patterns: 2 records"
+    ]
+    assert (deleted, len(_records(library_db))) == (0, 3)
+
+
+def test_plan_lists_a_matching_record_once_under_its_first_reason(
+    kodi: fakekodi.State,
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    jpeg_bytes: JpegBuilder,
+) -> None:
+    """Every record matches: the gone, orphaned and empty-root ones keep their own reason.
+
+    The unreachable Source's record needs no disk to match, so it is a target too.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+    """
+    near = _photos(make_source, jpeg_bytes)
+    old = make_source({"o.jpg": jpeg_bytes()}, name="old")
+    usb = make_source({"u.jpg": jpeg_bytes()}, name="usb")
+    far = make_source({"f.jpg": jpeg_bytes()}, name="far")
+    scan([old.path, usb.path, far.path])
+    (near.local_dir / "b.jpg").unlink()
+    _empty(usb.local_dir)
+    _define_sources(kodi, near.path, usb.path, far.path)
+    kodi.disconnect(far.path)
+    kodi.settings["exclude_file_globs"] = "*.jpg"
+    near_root = str(near.local_dir)
+
+    with ui.progress() as shown:
+        plan = clean.plan_clean(library_db, shown)
+
+    assert plan == CleanPlan(
+        invalid=[_id(library_db, near_root, "b.jpg")],
+        orphaned=[_id(library_db, str(old.local_dir), "o.jpg")],
+        empty_root=[_id(library_db, str(usb.local_dir), "u.jpg")],
+        unreachable_sources=[str(far.local_dir)],
+        empty_root_sources=[str(usb.local_dir)],
+        dry_run=DeletionPlan(6, [], []),
+        excluded=[
+            _id(library_db, near_root, "a.jpg"),
+            _id(library_db, near_root, "sub/c.jpg"),
+            _id(library_db, str(far.local_dir), "f.jpg"),
+        ],
+    )
+
+
+def test_matching_record_of_an_unreachable_source_is_deleted_and_the_others_stay(
+    kodi: fakekodi.State,
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    jpeg_bytes: JpegBuilder,
+) -> None:
+    """``far`` is off: ``b.jpg`` matches and goes, and the summary says its files were not checked.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+    """
+    far = _photos(make_source, jpeg_bytes, name="far")
+    kodi.disconnect(far.path)
+    kodi.settings["exclude_file_globs"] = "b.jpg"
+    kodi.script_dialog("yesno", True)
+
+    clean.clean_library()
+
+    root = str(far.local_dir)
+    assert _records(library_db) == [(root, "a.jpg"), (root, "sub/c.jpg")]
+    assert _questions(kodi) == [
+        CONFIRM + "To remove: 1 records[CR]Of these, only because of exclusion patterns: 1 records"
+        f"[CR]Files not checked, cannot be reached: {root}"
+    ]
+
+
+def test_summary_names_the_album_deleted_with_its_only_matching_picture(
+    kodi: fakekodi.State,
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    jpeg_bytes: JpegBuilder,
+) -> None:
+    """The dry run includes the matching records: Trip holds only ``b.jpg`` and goes with it.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+    """
+    source = _photos(make_source, jpeg_bytes)
+    b_id = _id(library_db, str(source.local_dir), "b.jpg")
+    _album(library_db, "Trip", ("picture_id", b_id))
+    kodi.settings["delete_empty_albums"] = True
+    kodi.settings["exclude_file_globs"] = "b.jpg"
+    kodi.script_dialog("yesno", True)
+
+    clean.clean_library()
+
+    assert _questions(kodi) == [
+        CONFIRM + "To remove: 1 records[CR]Albums to be deleted: Trip"
+        "[CR]Of these, only because of exclusion patterns: 1 records"
+    ]
+    assert _user_albums(library_db) == []
+
+
+def test_invalid_patterns_are_named_in_a_log_warning(
+    kodi: fakekodi.State, make_source: SourceBuilder, jpeg_bytes: JpegBuilder
+) -> None:
+    """Both settings' invalid patterns are logged as written; nothing is deleted for them.
+
+    Args:
+        kodi: The fake Kodi state.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+    """
+    _photos(make_source, jpeg_bytes)
+    kodi.settings["exclude_file_globs"] = "[abc"
+    kodi.settings["exclude_path_globs"] = "사진["
+    kodi.log.clear()
+
+    deleted = clean.clean_library()
+
+    warnings = [message for message, level in kodi.log if level == xbmc.LOGWARNING]
+    assert deleted == 0
+    assert warnings == [
+        "[script.picturelib] clean: invalid exclusion patterns ignored: [abc | 사진["
+    ]
+
+
+def test_exclusion_paths_and_the_video_setting_delete_nothing(
+    kodi: fakekodi.State,
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    jpeg_bytes: JpegBuilder,
+) -> None:
+    """Only the glob patterns make targets: an excluded path and a registered video stay.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+    """
+    source = make_source({"a.jpg": jpeg_bytes(), "clip.mp4": b"clip"}, name="pics")
+    scan([source.path])
+    root = str(source.local_dir)
+    with db.transaction(library_db):
+        exclusion_paths.add(library_db, f"{root}/a.jpg", "file")
+    kodi.settings["scan_exclude_videos"] = True
+
+    deleted = clean.clean_library()
+
+    assert deleted == 0
+    assert _records(library_db) == [(root, "a.jpg"), (root, "clip.mp4")]
 
 
 # --- the summary's albums (PRD §7.4.2, FR-019) ---------------------------------------------------

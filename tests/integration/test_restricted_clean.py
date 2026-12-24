@@ -129,8 +129,32 @@ def test_clean_does_not_judge_outer_records_inside_a_restricted_source(
 
     assert (deleted, _records(library_db)) == (0, _all_records(outer))
     assert _notifications(kodi) == [
-        f"Not checked, cannot be reached: {outer.local_dir}/trip",
+        f"Files not checked, cannot be reached: {outer.local_dir}/trip",
         NOTHING,
+    ]
+
+
+def test_clean_deletes_matching_records_inside_a_restricted_source(
+    kodi: fakekodi.State, library_db: sqlite3.Connection, jpeg_bytes: JpegBuilder
+) -> None:
+    """Breaks if a pattern skips records the disk check cannot judge: matching needs no listing.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        jpeg_bytes: The JPEG builder.
+    """
+    outer = _nested(kodi, jpeg_bytes, SourceEntry("trip", (), lockmode=True))
+    root = str(outer.local_dir)
+    kodi.settings["exclude_file_globs"] = "a.jpg"
+    kodi.script_dialog("yesno", True)
+
+    clean.clean_library()
+
+    assert _records(library_db) == [
+        (root, "d.jpg"),
+        (root, "trip/b.jpg"),
+        (f"{root}/trip", "b.jpg"),
     ]
 
 
@@ -335,7 +359,7 @@ def test_clean_does_not_judge_the_restricted_part_around_an_open_nested_source(
     deleted = clean.clean_library()
 
     assert (deleted, _records(library_db)) == (0, _three_level_records(root))
-    assert _notifications(kodi) == [f"Not checked, cannot be reached: {root}/Trip", NOTHING]
+    assert _notifications(kodi) == [f"Files not checked, cannot be reached: {root}/Trip", NOTHING]
 
 
 def test_automatic_update_deletes_only_open_owners_records_of_a_gone_file(

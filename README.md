@@ -90,7 +90,11 @@ A scan only adds or updates the record (the stored information) of each picture 
 
 Scans can also be narrowed with the settings for excluding video clips, file and path globs, excluded paths, and location information. Picture sources that use database-style paths such as `plugin://`, `upnp://`, `addons://`, and `videodb://` are not scanned.
 
-A file whose name matches a pattern in **Library → Exclude from scanning → File (glob)** is not scanned. The default pattern is `folder.jpg`; whether letter case matters is set by the **Case sensitive** option.
+A file whose name matches a pattern in **Library → Exclude from scanning → File (glob)** is not scanned. The default is `folder.jpg|landscape.*|thumb.*|poster*|fanart*`, which keeps folder art and media-center artwork out of the library; whether letter case matters is set by the **Case sensitive** option. `poster*` and `fanart*` also match your own pictures whose names start with "poster" or "fanart"; remove those patterns if you want such pictures scanned.
+
+A pattern in **Path (glob)** excludes a matching folder and everything below it. The default is `thumb*|.thumb*`, which keeps thumbnail folders out of the library: every folder whose name starts with "thumb" or ".thumb" is excluded, at any depth and, by default, in any letter case. The root folder of a picture source is never matched itself. If you keep your own pictures in such a folder, remove or change the pattern.
+
+File and path patterns also apply to pictures already in the library: the next library cleanup or automatic update removes the records that match (2-2-2).
 
 #### 2-2-2. Removing records
 
@@ -100,12 +104,12 @@ Only library records are removed; your original files are never touched.
   - In Kodi's Pictures window, open the context menu of a picture file or folder and choose **PictureLib… → Remove from PictureLib**. For a folder, all records under it are removed.
   - The confirmation dialog shows how many records will be removed and which albums are affected. Choosing **Remove** lets the next scan register the files again, while **Remove, never add again** also adds the path to the excluded paths, so later scans skip it. To stop excluding a path, remove it under **Library → Manage excluded paths** in the settings.
 - **Clean the library (manual)**
-  - Run **Library → Clean library** in the settings. PictureLib looks for records whose files can no longer be found in the current picture sources, and for records of picture sources you removed from Kodi. It shows what will be removed and which albums are affected, and removes the records after you confirm.
-  - Records of inaccessible picture sources, such as a disconnected SMB share, are never removed. Records of an empty picture source (possibly an unmounted drive) are listed for removal, with a warning. Records of picture sources that have sharing turned off or are currently locked are not checked.
+  - Run **Library → Clean library** in the settings. PictureLib looks for records whose files can no longer be found in the current picture sources, for records of picture sources you removed from Kodi, and for records that match the current file and path patterns under **Exclude from scanning**. It shows what will be removed and which albums are affected, and removes the records after you confirm.
+  - Records of inaccessible picture sources, such as a disconnected SMB share, are removed only if they match an exclusion pattern. Records of an empty picture source (possibly an unmounted drive) are listed for removal, with a warning. Records of picture sources that have sharing turned off or are currently locked are not checked either, and are removed only if they match an exclusion pattern.
 - **Automatic removal**
-  - In the cleanup stage of the automatic update (2-2-3), PictureLib removes the records of files that no longer exist and of picture sources removed from Kodi.
-  - When **Confirm before deleting during automatic update** (default: on) is on, PictureLib shows a summary and asks first. If you answer **No**, or do not answer within 60 seconds, nothing is removed.
-  - Records of inaccessible or empty picture sources are never removed automatically, because the source may only be temporarily unmounted or unreachable.
+  - In the cleanup stage of the automatic update (2-2-3), PictureLib removes the records of files that no longer exist, of picture sources removed from Kodi, and of files that match the current exclusion patterns.
+  - When **Confirm before deleting during automatic update** (default: on) is on, PictureLib shows a summary and asks first. If you answer **No**, or do not answer within 60 seconds, nothing is removed. When it is off, or the update was started with `confirm=false`, the records are removed without asking, including those that match an exclusion pattern.
+  - Records of inaccessible or empty picture sources are not removed automatically unless they match an exclusion pattern, because the source may only be temporarily unmounted or unreachable.
 
 #### 2-2-3. Updating (scan + clean)
 

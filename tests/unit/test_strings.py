@@ -537,7 +537,7 @@ def test_korean_translations_use_the_english_placeholders() -> None:
     assert mismatched == []
 
 
-@pytest.mark.parametrize("string_id", [30119, 30124, 30404, 30406, 30407, 30410, 30434])
+@pytest.mark.parametrize("string_id", [30119, 30124, 30404, 30406, 30407, 30410, 30434, 30441])
 def test_korean_record_counts_carry_the_record_unit(string_id: int) -> None:
     """Deletion summaries, progress and results put "레코드" right after the count (FR-019).
 
@@ -545,7 +545,7 @@ def test_korean_record_counts_carry_the_record_unit(string_id: int) -> None:
 
     Args:
         string_id: The deletion summary (#30119), the removal result (#30124), the clean's
-            deletion progress unit (#30404), summary lines (#30406, #30407), result (#30410)
+            deletion progress unit (#30404), summary lines (#30406, #30407, #30441), result (#30410)
             or the automatic update's "deleted" part (#30434).
     """
     msgstr = _read_strings("ko_kr")[string_id][1]

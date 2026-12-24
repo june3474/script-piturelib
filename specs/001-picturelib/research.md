@@ -2789,6 +2789,26 @@ Kodi는 새로 발견한 애드온을 사용자 비활성 상태(`DisabledReason
 
 **옛 기록.** R10(2026-11-16·17)과 tasks.md 완료 항목에 있는 "설명에 표시"는 당시의 이력이라 그대로 두었다. 지금의 사양은 tasks.md T002의 `xbmc.addon.metadata` 줄에 반영했다.
 
+### R20 addendum (2026-12-24): File (glob) 기본값에 미디어 센터용 그림 패턴을 더한다
+
+- **결정(사용자, 2026-12-24).** `exclude_file_globs`의 기본값을 `folder.jpg`에서 `folder.jpg|landscape.*|thumb.*|poster*|fanart*`로 바꾼다. 폴더 그림과 미디어 센터용 그림이 라이브러리에 등록되지 않게 하기 위해서다. 2026-12-06 addendum(T257)의 기본값은 이 값으로 바뀐다. 대소문자는 그대로 기본값에서 구분하지 않는다.
+- **`.*`를 붙이는 이유.** `/`가 없는 파일 패턴은 확장자를 포함한 파일명 전체와 맞아야 하므로 `landscape`와 `thumb`만 쓰면 `landscape.png`, `thumb.jpg`가 제외되지 않는다. `thumb*`로 쓰면 `thumbnail.jpg`까지 제외된다.
+- **받아들인 부작용.** `poster*`와 `fanart*`는 이름이 그렇게 시작하는 사용자의 사진도 제외한다. README 두 개와 PRD §7.3.3에 적었다.
+- **시험.** `tests/unit/test_exclusions.py::test_default_settings_exclude_media_center_artwork`, `tests/unit/test_settings_xml.py`의 `DEFAULT_GLOBS`. 실기 확인은 하지 않았다.
+
+### R20 addendum (2026-12-24): 정리와 자동 업데이트가 제외 glob에 맞는 레코드도 삭제한다 (tasks T270)
+
+- **결정(사용자, 2026-12-24).** 수동 정리와 자동 업데이트(`action=update` 포함)는 지금 설정된 File·Path glob에 맞는 레코드를 삭제한다. 처음에는 수동 정리만으로 정했다가 같은 날 자동 업데이트까지 넓혔다. 삭제 전 확인이 꺼져 있으면(`confirm=false` 포함) 묻지 않고 삭제한다. 스캔은 여전히 레코드를 지우지 않는다.
+- **대조.** 스캔의 `exclusions.is_excluded`를 그대로 쓰고 레코드의 `rel_path`(소속 Source 루트 기준)에 맞춘다. 파일 접근이 필요 없으므로 접근할 수 없는·제한된 Source와 빈 루트의 레코드에도 적용한다. 자동 업데이트의 빈 루트 보호는 그대로이고, 그 아래에서 패턴에 맞는 레코드만 삭제한다. 비디오 제외 설정과 제외 경로 목록은 대상을 만들지 않는다.
+- **건수와 문구.** 다른 이유로 이미 대상인 레코드는 `CleanPlan.excluded`에 넣지 않아 두 번 세지 않는다. 그래서 새 줄(30441)은 "제외 패턴에만 해당"이라고 쓴다. 접근할 수 없는 Source의 레코드도 패턴으로 지워질 수 있으므로 30408을 "검사하지 않은"에서 "파일을 검사하지 않은"으로 고쳤다.
+- **시험.** `tests/integration/test_clean.py`, `test_restricted_clean.py`, `test_autoupdate.py`의 exclusion pattern 시험. 실기 확인(quickstart Q29)은 하지 않았다.
+
+### R20 addendum (2026-12-24): Path (glob) 기본값을 썸네일 폴더 패턴으로 바꾼다
+
+- **결정(사용자, 2026-12-24).** `exclude_path_globs`의 기본값을 빈 값에서 `thumb*|.thumb*`로 바꾼다. 썸네일 폴더 아래의 그림이 라이브러리에 등록되지 않는다. `thumb*`는 앞의 점과 맞지 않으므로 `.thumbnails` 같은 숨김 폴더에는 `.thumb*`가 필요하다.
+- **받아들인 부작용.** 이름이 `thumb`로 시작하는 사용자의 사진 폴더도 깊이와 관계없이 제외되고, 위 T270에 따라 그 아래의 기존 레코드는 정리와 자동 업데이트가 삭제한다. 파일 이름과 Source 루트 자체에는 대조하지 않는다.
+- **시험.** `tests/unit/test_exclusions.py::test_default_settings_exclude_thumbnail_folders`, `tests/unit/test_settings_xml.py`의 `DEFAULT_PATH_GLOBS`. 실기 확인은 하지 않았다.
+
 ## 미해결 항목
 
 | 항목 | 상태 | 처리 |

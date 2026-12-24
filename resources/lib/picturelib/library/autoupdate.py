@@ -15,8 +15,11 @@ the same update:
 2. **2/2 Clean**: one ``auto_update`` write job plans the clean by PRD §7.4.1
    (``library.clean``), asks the manual clean's question with its summary if "Confirm before
    deleting" (or the action's ``confirm``) says so, and deletes in one transaction (research R3
-   item 6). Unlike the manual clean, the records of a Source whose root lists nothing (maybe not
-   mounted) are never targets, and the question closes itself after 60 s: nobody may be watching.
+   item 6). Records matching the exclusion glob patterns are targets as in the manual clean, so
+   they are deleted without asking if no question is asked (user decision 2026-12-24). Unlike the
+   manual clean, the records of a Source whose root lists nothing (maybe not mounted) are no
+   targets unless such a pattern matches them, and the question closes itself after 60 s: nobody
+   may be watching.
    "No", the timeout and a failing dialog delete nothing and store nothing, so the next update
    asks again.
 
@@ -32,8 +35,8 @@ One background progress dialog (no cancel button) shows both parts, each stage h
 ``PictureLib: <part> — <stage>`` (research R15). At the end one notification gives the scan's
 counts (files) and the records deleted that are not 0 (shown 8 s), then a notice (shown 15 s)
 names the empty-root Sources, at every update until they list again; two localized warning lines
-per such Source explain it in the log. Unreachable Sources are not judged and get no notice of
-their own.
+per such Source explain it in the log. The files of unreachable Sources are not judged, and these
+Sources get no notice of their own.
 The log tells each step's counts; Sources are logged and shown by identity key only
 (constitution III).
 """
@@ -68,7 +71,8 @@ class _Cleaned(NamedTuple):
     Attributes:
         deleted: The records deleted.
         dropped: The vanished path conditions removed.
-        empty_root_sources: Identity keys of the roots that list nothing, whose records stayed.
+        empty_root_sources: Identity keys of the roots that list nothing, whose records stayed
+            unless an exclusion pattern matched them.
     """
 
     deleted: int
@@ -159,9 +163,10 @@ def _clean(job: writer.WriteJob, progress: ui.Progress, confirm: bool | None) ->
     plan = clean.plan_clean(job.conn, progress, delete_empty_roots=False)
     if plan is None:  # the background dialog has no cancel button: Kodi is shutting down
         return None
+    # The excluded count is logged because these may be deleted without a question naming them.
     log.info(
-        f"auto update: clean found {len(plan.invalid)} invalid and {len(plan.orphaned)} orphaned"
-        f" records, {len(plan.empty_root_sources)} empty-root and"
+        f"auto update: clean found {len(plan.invalid)} invalid, {len(plan.orphaned)} orphaned"
+        f" and {len(plan.excluded)} excluded records, {len(plan.empty_root_sources)} empty-root and"
         f" {len(plan.unreachable_sources)} unreachable sources"
     )
     if monitor.aborted():  # neither ask nor delete while Kodi shuts down

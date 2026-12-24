@@ -2318,6 +2318,11 @@ Path 범주를 더한다(시안 `docs/drafts/path.pdf`). Path 조건은 T260–T
   - 2026-12-15 완료(Claude의 tdd-agent, 게이트 4종 Claude가 다시 돌림). 같은 날 실제 Kodi 21.3(프로필 `tier2-claude`, 합성 데이터)에서
     마이그레이션과 `picturelib.year`를 확인했다(research R8 addendum의 Tier 2 확인).
 
+- [X] T270 [US6] 정리와 자동 업데이트가 제외 glob 패턴에 맞는 레코드도 삭제한다(2026-12-24 사용자 결정, PRD §7.4.1, §7.4.2, spec FR-018,
+  research R20 addendum). 테스트가 먼저다(tdd-agent). 대조는 스캔의 `library/exclusions`를 그대로 쓰고 레코드의 소속 Source 루트
+  기준이다. 확인 창에 따로 한 줄(문자열 30441)이 나오고, 자동 업데이트는 삭제 전 확인이 꺼져 있으면 묻지 않고 삭제한다.
+  - 2026-12-24 구현 완료(Claude의 tdd-agent). 실기 확인(quickstart Q29)은 남아 있다.
+
 ---
 
 ## Dependencies & Execution Order

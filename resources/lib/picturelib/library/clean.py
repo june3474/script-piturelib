@@ -1,4 +1,4 @@
-"""Clean library: delete the records of files and Sources that are gone (tasks T127, PRD §7.4).
+"""Clean library: delete the records of gone or excluded files and gone Sources (T127, PRD §7.4).
 
 Clean is the settings action ``clean`` and runs as one ``clean`` write job (research R3 item 6),
 so no other write changes the library between the check, the summary and the deletion; other
@@ -16,6 +16,12 @@ write requests wait in their "Waiting" window the whole time, the confirmation i
    - *orphaned*: a record whose owning Source (``source_root``) is no longer a Picture Source,
      whatever its file. Only that Source's records: the record of the same file under an outer
      Source stays (nested Sources, research R6).
+   - *excluded*: a record of a current Source that matches the exclusion glob patterns set now
+     (``library.exclusions``, as the scan matches: below the record's own Source root). The
+     automatic update deletes them too, without asking if its confirmation is off (user decision
+     2026-12-24). Matching needs no disk, so the exceptions below, which protect records whose
+     files cannot be checked, do not apply. Exclusion paths and the video setting make no targets.
+     A record that is already a target for another reason is not listed again.
    - A Source whose root cannot be opened (a network Source that is off) is not judged.
    - Records in a folder whose deepest containing Source root is restricted
      (``sources.restricted_roots``: a Source that does not allow sharing, or is locked) are not
@@ -35,10 +41,10 @@ write requests wait in their "Waiting" window the whole time, the confirmation i
    deletion
    (``deletion.plan_deletion``), so it names exactly the records, the standard albums losing
    members and, with "Delete empty albums" on, the albums deleted with them. It counts records
-   (FR-019) and adds the orphaned count, the empty-root warning and the unreachable Sources. The
-   progress dialog is closed first. The yes/no question never closes by itself; "No" or back
-   changes nothing. With nothing to delete there is no question, only a notice (after one naming
-   the unreachable Sources, if any).
+   (FR-019) and adds the orphaned count, the count of records only the patterns delete, the
+   empty-root warning and the unreachable Sources. The progress dialog is closed first. The
+   yes/no question never closes by itself; "No" or back changes nothing. With nothing to delete
+   there is no question, only a notice (after one naming the unreachable Sources, if any).
 3. **Deleting** (:func:`apply_clean`): every target in one transaction (``deletion.delete``:
    path conditions and bracket cleanup, records, their album members, emptied folder members,
    posters, the empty-album rule), with the job's ``succeeded`` status in the same transaction
@@ -57,9 +63,9 @@ from __future__ import annotations
 from typing import NamedTuple
 
 from ..domain import paths
-from ..kodi import jsonrpc, log, session, ui, vfs
+from ..kodi import jsonrpc, log, session, settings, ui, vfs
 from ..storage import db, jobs, pictures, smart
-from . import deletion, sources, writer
+from . import deletion, exclusions, sources, writer
 
 _CLEAN = 30400
 _CHECKING = 30401
@@ -74,6 +80,7 @@ _NOTHING = 30409
 _CLEANED = 30410
 _PATH_CONDITIONS = 30439
 _CLEANED_PATHS = 30440
+_EXCLUDED = 30441
 _LINE_BREAK = "[CR]"
 _SOURCE_SEPARATOR = ", "
 
@@ -89,10 +96,12 @@ class CleanPlan(NamedTuple):
         orphaned: Records whose owning Source is no longer a Picture Source.
         empty_root: Records of the Sources whose root lists nothing.
         unreachable_sources: Identity keys of the roots that could not be opened, in
-            ``sources.xml`` order; their records are not judged.
+            ``sources.xml`` order; the files of their records are not judged.
         empty_root_sources: Identity keys of the roots that list nothing, in ``sources.xml`` order.
         dry_run: What deleting every target does: the record count and the albums it changes.
         vanished_paths: Distinct folder identity keys whose path conditions will be removed.
+        excluded: Records of current Sources deleted only because an exclusion pattern matches
+            them: none of them is in the other lists.
     """
 
     invalid: list[int]
@@ -102,14 +111,15 @@ class CleanPlan(NamedTuple):
     empty_root_sources: list[str]
     dry_run: deletion.DeletionPlan
     vanished_paths: list[str] = []
+    excluded: list[int] = []
 
     def targets(self) -> list[int]:
         """List every record the clean deletes once the user accepts.
 
         Returns:
-            The invalid, orphaned and empty-root records, in that order.
+            The invalid, orphaned, empty-root and excluded records, in that order.
         """
-        return self.invalid + self.orphaned + self.empty_root
+        return self.invalid + self.orphaned + self.empty_root + self.excluded
 
 
 class _Folder(NamedTuple):
@@ -169,6 +179,37 @@ def _folders(conn: db.Connection, roots: list[sources.SourceRoot]) -> list[_Fold
             by_rel.setdefault(rel, []).append((record.id, name))
         folders.extend(_Folder(root, rel, records) for rel, records in by_rel.items())
     return folders
+
+
+def _matching_patterns(folders: list[_Folder]) -> list[int]:
+    """Find the records the exclusion glob patterns match, as a scan would exclude their files.
+
+    Args:
+        folders: The folders holding records of the current Sources.
+
+    Returns:
+        The record IDs, in folder order. Invalid patterns are ignored, with a log warning.
+    """
+    case_sensitive = settings.exclude_case_sensitive()
+    globs, invalid_file = exclusions.compile_globs(settings.exclude_file_globs(), case_sensitive)
+    folder_globs, invalid_path = exclusions.compile_path_globs(
+        settings.exclude_path_globs(), case_sensitive
+    )
+    # Only logged: the scan already shows a notice for the same patterns.
+    if invalid_file or invalid_path:
+        patterns = " | ".join(invalid_file + invalid_path)
+        log.warning(f"clean: invalid exclusion patterns ignored: {patterns}")
+    # The folder is relative to the record's own Source root, so with nested Sources only the
+    # record of the Source the pattern fits matches. No exclusion path is passed (and so no
+    # identity key is needed): only the patterns make targets.
+    return [
+        record_id
+        for folder in folders
+        for record_id, name in folder.records
+        if exclusions.is_excluded(
+            f"{folder.rel}/{name}" if folder.rel else name, name, "", globs, set(), folder_globs
+        )
+    ]
 
 
 class _Check:
@@ -297,8 +338,9 @@ def plan_clean(
         conn: The running job's connection, not in a transaction.
         progress: Where to report the folders checked and ask for cancel.
         delete_empty_roots: Whether the records of the Sources whose root lists nothing are
-            targets. ``False`` (the automatic update) leaves them out of the plan and its dry run;
-            the Sources are still named in ``empty_root_sources``.
+            targets. ``False`` (the automatic update) leaves them out of the plan and its dry run,
+            except those an exclusion pattern matches; the Sources are still named in
+            ``empty_root_sources``.
 
     Returns:
         The plan, or ``None`` if the user cancelled or Kodi is shutting down.
@@ -315,7 +357,12 @@ def plan_clean(
     gone = pictures.orphaned(conn, [root.identity_root for root in roots])
     orphaned = [record.id for record in gone]
     empty_root = check.empty_root if delete_empty_roots else []
-    targets = check.invalid + orphaned + empty_root
+    # A record already listed for another reason is left out, so that no count includes it twice.
+    # Taken after ``empty_root`` is decided: the automatic update's empty-root records are no
+    # targets themselves, but those matching a pattern are deleted like any other match.
+    listed = set(check.invalid + orphaned + empty_root)
+    excluded = [i for i in _matching_patterns(folders) if i not in listed]
+    targets = check.invalid + orphaned + empty_root + excluded
     vanished_paths = []
     for value in dict.fromkeys(condition.value for condition in smart.path_conditions(conn)):
         if progress.cancelled():
@@ -330,6 +377,7 @@ def plan_clean(
         check.roots(_EMPTY),
         deletion.plan_deletion(conn, targets, vanished_paths),
         vanished_paths,
+        excluded,
     )
 
 
@@ -340,8 +388,9 @@ def _summary(plan: CleanPlan) -> str:
         plan: The plan.
 
     Returns:
-        The deletion summary, then the orphaned count, the empty-root warning and the unreachable
-        Sources, each on its own line and only if there are any.
+        The deletion summary, then the orphaned count, the count only the exclusion patterns
+        add, the empty-root warning and the unreachable Sources, each on its own line and only if
+        there are any.
     """
     lines = [deletion.format_summary(plan.dry_run)]
     if plan.dry_run.path_conditions:
@@ -349,6 +398,9 @@ def _summary(plan: CleanPlan) -> str:
         lines.append(ui.tr(_PATH_CONDITIONS).format(albums=", ".join(names)))
     if plan.orphaned:
         lines.append(ui.tr(_ORPHANED).format(count=f"{len(plan.orphaned):,}"))
+    # Their files may be there and valid, so the user must see that a pattern is the reason.
+    if plan.excluded:
+        lines.append(ui.tr(_EXCLUDED).format(count=f"{len(plan.excluded):,}"))
     if plan.empty_root:
         empty = _SOURCE_SEPARATOR.join(plan.empty_root_sources)
         lines.append(ui.tr(_EMPTY_ROOTS).format(count=f"{len(plan.empty_root):,}", sources=empty))
