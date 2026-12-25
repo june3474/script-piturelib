@@ -26,7 +26,7 @@ import xbmcgui
 import xbmcvfs
 from fakekodi import SourceEntry
 from picturelib import entry
-from picturelib.domain.smart import Condition
+from picturelib.domain.smart import Condition, Sort
 from picturelib.lookup import router
 from picturelib.slideshow import playlist
 
@@ -319,6 +319,38 @@ def test_folder_slideshow_of_an_open_source_leaves_out_a_locked_nested_one(
     _start(kodi)
 
     assert (_played(kodi), [p for p in asked if "/Trip" in p]) == ([open_id], [])
+
+
+def test_path_in_album_slideshow_of_an_open_source_leaves_out_a_locked_nested_one(
+    library_db: sqlite3.Connection, kodi: fakekodi.State, focus_album: Focus, asked: list[str]
+) -> None:
+    """Breaks if the sorted recursive list holds the outer Source's records of locked files.
+
+    Args:
+        library_db: A library connection.
+        kodi: The fake Kodi state.
+        focus_album: Opens the menu on an album item.
+        asked: The paths Kodi is asked about.
+    """
+    outer = kodi.add_source({"a.jpg": b"x", "Trip/b.jpg": b"x", "Zoo/c.jpg": b"x"}, name="Photos")
+    root = str(outer.local_dir)
+    kodi.write_sources(
+        SourceEntry("Photos", (outer.path,)),
+        SourceEntry("Trip", (f"{root}/Trip/",), allowsharing="false"),
+    )
+    top_id, _, _, deep_id = add_records(
+        library_db,
+        record(f"{root}/a.jpg", root),
+        record(f"{root}/Trip/b.jpg", root),
+        record(f"{root}/Trip/b.jpg", f"{root}/Trip"),
+        record(f"{root}/Zoo/c.jpg", root),
+    )
+    query = smart_query({"path": [Condition("items", "in", root)]}, Sort("file_name", "desc"))
+    focus_album(smart_album(library_db, "Photos", query))
+
+    _start(kodi)
+
+    assert (_played(kodi), [p for p in asked if "/Trip" in p]) == ([deep_id, top_id], [])
 
 
 # --- /internal/slideshow ---------------------------------------------------------------------

@@ -331,6 +331,45 @@ def test_set_info_refuses_what_the_fake_does_not_model(
         xbmcgui.ListItem("a.jpg").setInfo(info_type, labels)
 
 
+def test_list_item_has_no_date_time_until_set() -> None:
+    """A new item's ``m_dateTime`` is invalid in Kodi: it sorts as an empty text."""
+    assert xbmcgui.ListItem("a.jpg").fake_date_time is None
+
+
+@pytest.mark.parametrize(
+    ("value", "read"),
+    [
+        pytest.param("2024-05-03T11:58:21", "2024-05-03 11:58:21", id="w3c"),
+        pytest.param("2024-05-03T11:58", "2024-05-03 11:58:00", id="w3c-minutes"),
+        pytest.param("2024-05-03 11:58:21", "2024-05-03 00:00:00", id="no-t-loses-the-time"),
+        pytest.param("03.05.2024", "2024-05-03 00:00:00", id="ten-characters-are-dd-mm-yyyy"),
+        pytest.param("2024-05-03", None, id="ten-characters-in-iso-order-are-no-date"),
+        pytest.param("", None, id="empty"),
+    ],
+)
+def test_set_date_time_reads_the_text_as_kodi_does(value: str, read: str | None) -> None:
+    """``setDateTime`` reads 10 characters as DD.MM.YYYY and any other text as W3C.
+
+    Expectations worked out by hand from ``ListItem::setDateTimeRaw`` and
+    ``CDateTime::SetFromW3CDateTime`` (20.5 and 21.3): the time counts only after a ``T``.
+
+    Args:
+        value: The text given.
+        read: The item's date-time, ``None`` for an invalid one.
+    """
+    item = xbmcgui.ListItem("a.jpg")
+
+    item.setDateTime(value)
+
+    assert item.fake_date_time == read
+
+
+def test_set_date_time_refuses_a_time_zone_the_fake_does_not_model() -> None:
+    """Kodi converts a zoned time to local time; the fake fails instead of making one up."""
+    with pytest.raises(NotImplementedError):
+        xbmcgui.ListItem("a.jpg").setDateTime("2024-05-03T11:58:21Z")
+
+
 @pytest.mark.parametrize("value", ["2024-05-03 11:58:21", "2024:05:03 11:58:21", ""])
 def test_picture_info_tag_rejects_non_w3c_date_time(value: str) -> None:
     """Kodi parses the value as W3C; other forms silently lose the time, so the fake refuses.

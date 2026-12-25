@@ -280,11 +280,18 @@ def test_a_path_condition_makes_the_definition_not_empty(
 # --- sort and limit of an in definition ----------------------------------------------------------
 
 
-def test_in_definition_gets_the_default_sort_and_no_limit() -> None:
-    """Sort and limit mean nothing beside ``in``: the stored form has taken_at asc, no limit."""
-    query = _query({"media": [MEDIA], "path": [IN]}, Sort("random", None), 25)
+@pytest.mark.parametrize(
+    "sort", [Sort("random", None), Sort("file_name", "desc")], ids=["random", "file-name-desc"]
+)
+def test_in_definition_keeps_its_sort_and_loses_its_limit(sort: Sort) -> None:
+    """The pictures of an ``in`` album follow its sort; only the limit means nothing beside ``in``.
 
-    assert query.without_path_in_order() == _query({"media": [MEDIA], "path": [IN]})
+    Args:
+        sort: The definition's sort.
+    """
+    query = _query({"media": [MEDIA], "path": [IN]}, sort, 25)
+
+    assert query.without_path_in_limit() == _query({"media": [MEDIA], "path": [IN]}, sort)
 
 
 @pytest.mark.parametrize(
@@ -294,14 +301,14 @@ def test_in_definition_gets_the_default_sort_and_no_limit() -> None:
 def test_other_definitions_keep_their_sort_and_limit(
     conditions: dict[str, Sequence[Condition]],
 ) -> None:
-    """Only ``in`` drops them.
+    """Only ``in`` drops a limit.
 
     Args:
         conditions: The definition's conditions.
     """
     query = _query(conditions, Sort("path", "desc"), 25)
 
-    assert query.without_path_in_order() == query
+    assert query.without_path_in_limit() == query
 
 
 # --- JSON v2 and v1 ------------------------------------------------------------------------------

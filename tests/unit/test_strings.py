@@ -861,6 +861,14 @@ def test_representative_date_field_is_named_date_in_both_languages() -> None:
     assert (english[string_id][0], korean[string_id][1]) == ("Date", "날짜")
 
 
+def test_sorting_by_the_representative_date_is_named_date_in_both_languages() -> None:
+    """The sort by the representative date reads Date and 날짜, as its condition field does."""
+    english, korean = _read_strings("en_gb"), _read_strings("ko_kr")
+    string_id = smart_manager._SORT_NAMES["rep_date"]
+
+    assert (english[string_id][0], korean[string_id][1]) == ("Date", "날짜")
+
+
 def test_date_window_backspace_reads_backspace_and_korean_jiugi() -> None:
     """The date window's Backspace button says 지우기 in Korean (album-manager-ui §4, T238)."""
     english, korean = _read_strings("en_gb"), _read_strings("ko_kr")

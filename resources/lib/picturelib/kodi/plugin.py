@@ -26,7 +26,10 @@ class Item(NamedTuple):
         properties: Item properties, such as ``picturelib.media_type``.
         resolution: Picture width and height, set on ``InfoTagPicture``.
         taken_at: When the picture was taken, ``YYYY-MM-DD HH:MM:SS`` local time.
-        size: The file size in bytes, shown as "File size" in Kodi's picture info window.
+        size: The file size in bytes, shown as "File size" in Kodi's picture info window and
+            read by its sort by size.
+        date: The item's own date, ``YYYY-MM-DD HH:MM:SS`` local time, which Kodi's sort by
+            date reads (:func:`add_sort_methods`).
     """
 
     label: str
@@ -37,6 +40,23 @@ class Item(NamedTuple):
     resolution: tuple[int, int] | None = None
     taken_at: str | None = None
     size: int | None = None
+    date: str | None = None
+
+
+# What Kodi's "Sort by" offers for a list with pictures. Kodi selects the first one unless the user
+# chose another for the path (``CGUIViewStateFromItems``), so unsorted, the add-on's own order, is
+# first. The sort by date reads :attr:`Item.date`; the one by date taken cannot be offered:
+# ``CPluginDirectory::AddSortMethod`` ignores it (21.3).
+_SORT_METHODS = (
+    xbmcplugin.SORT_METHOD_UNSORTED,
+    xbmcplugin.SORT_METHOD_LABEL,
+    xbmcplugin.SORT_METHOD_FULLPATH,
+    xbmcplugin.SORT_METHOD_SIZE,
+    xbmcplugin.SORT_METHOD_DATE,
+)
+# The item's label. Kodi's default mask here is ``%T``, a title these items do not have; ``%L`` is
+# what it uses for a plugin that offers no sort method, so the names look the same either way.
+_LABEL_MASK = "%L"
 
 
 class Listing(NamedTuple):
@@ -91,6 +111,20 @@ def _set_size(listitem: xbmcgui.ListItem, item: Item) -> None:
         listitem.setInfo("pictures", {"size": str(item.size)})
 
 
+def _set_date(listitem: xbmcgui.ListItem, item: Item) -> None:
+    """Give the item its own date-time, if known, for Kodi's sort by date.
+
+    This is ``CFileItem::m_dateTime``, apart from the time taken in the picture info.
+
+    Args:
+        listitem: The list item.
+        item: The entry; ``None`` leaves the item without a date.
+    """
+    if item.date is not None:
+        # "T" as in W3C date-times: without it Kodi (ListItem::setDateTimeRaw) drops the time.
+        listitem.setDateTime(item.date.replace(" ", "T"))
+
+
 def list_item(item: Item) -> xbmcgui.ListItem:
     """Build the ``ListItem`` of an entry.
 
@@ -98,7 +132,7 @@ def list_item(item: Item) -> xbmcgui.ListItem:
         item: The entry.
 
     Returns:
-        The list item with label, path, art, properties, picture info and size.
+        The list item with label, path, art, properties, picture info, size and date.
     """
     listitem = xbmcgui.ListItem(label=item.label, path=item.path, offscreen=True)
     if item.art:
@@ -107,6 +141,7 @@ def list_item(item: Item) -> xbmcgui.ListItem:
         listitem.setProperty(key, value)
     _set_picture_info(listitem, item)
     _set_size(listitem, item)
+    _set_date(listitem, item)
     return listitem
 
 
@@ -118,6 +153,15 @@ def add_items(items: Sequence[Item]) -> None:
     """
     entries = [(item.path, list_item(item), item.is_folder) for item in items]
     xbmcplugin.addDirectoryItems(handle(), entries, len(entries))
+
+
+def add_sort_methods() -> None:
+    """Let the user sort this invocation's directory in Kodi: :data:`_SORT_METHODS`.
+
+    The second label's mask stays Kodi's: the size or date when sorted by it.
+    """
+    for method in _SORT_METHODS:
+        xbmcplugin.addSortMethod(handle(), method, labelMask=_LABEL_MASK)
 
 
 def set_content(content: str) -> None:

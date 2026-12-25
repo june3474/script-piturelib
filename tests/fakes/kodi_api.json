@@ -196,7 +196,8 @@
             "select": ["selected"],
             "isSelected": [],
             "getPictureInfoTag": [],
-            "setInfo": ["type", "infoLabels"]
+            "setInfo": ["type", "infoLabels"],
+            "setDateTime": ["dateTime"]
           }
         },
         "Action": {
@@ -287,7 +288,13 @@
     },
     "xbmcplugin": {
       "swig": "xbmc/interfaces/swig/AddonModuleXbmcplugin.i",
-      "constants": {},
+      "constants": {
+        "SORT_METHOD_LABEL": "xbmc/interfaces/legacy/ModuleXbmcplugin.h",
+        "SORT_METHOD_DATE": "xbmc/interfaces/legacy/ModuleXbmcplugin.h",
+        "SORT_METHOD_SIZE": "xbmc/interfaces/legacy/ModuleXbmcplugin.h",
+        "SORT_METHOD_FULLPATH": "xbmc/interfaces/legacy/ModuleXbmcplugin.h",
+        "SORT_METHOD_UNSORTED": "xbmc/interfaces/legacy/ModuleXbmcplugin.h"
+      },
       "functions": {
         "addDirectoryItem": {"params": ["handle", "url", "listitem", "isFolder=", "totalItems="], "src": "xbmc/interfaces/legacy/ModuleXbmcplugin.h"},
         "addDirectoryItems": {"params": ["handle", "items", "totalItems="], "src": "xbmc/interfaces/legacy/ModuleXbmcplugin.h"},

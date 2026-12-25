@@ -13,6 +13,8 @@ Attributes named ``fake_*`` exist only for tests to inspect; real Kodi has no su
 
 from __future__ import annotations
 
+import re
+from datetime import datetime
 from typing import Sequence, TypeVar, cast
 
 import fakekodi
@@ -555,6 +557,64 @@ def _main_loop_pass() -> None:
             window._process()
 
 
+def _leading_int(text: str) -> int:
+    """Read a number as C's ``strtol`` and ``atoi`` do.
+
+    Args:
+        text: The text.
+
+    Returns:
+        The number the text starts with; 0 if it starts with none.
+    """
+    found = re.match(r"\s*[+-]?[0-9]+", text)
+    return int(found.group()) if found else 0
+
+
+def _date_time(*parts: int) -> str | None:
+    """Build a date-time as Kodi's ``CDateTime`` accepts it.
+
+    Args:
+        *parts: Year, month, day and optionally hour, minute and second.
+
+    Returns:
+        ``YYYY-MM-DD HH:MM:SS``; ``None`` for no real time or one before 1601, where Kodi's
+        ``FILETIME`` starts.
+    """
+    try:
+        made = datetime(*parts)  # type: ignore[arg-type]
+    except ValueError:
+        return None
+    return None if made.year < 1601 else made.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _read_date_time(text: str) -> str | None:
+    """Read a date-time text as ``ListItem::setDateTimeRaw`` does (20.5 and 21.3).
+
+    A text of exactly 10 characters is DD.MM.YYYY. Any other goes to
+    ``CDateTime::SetFromW3CDateTime``, which reads a time only after a ``T``.
+
+    Args:
+        text: The text.
+
+    Returns:
+        ``YYYY-MM-DD HH:MM:SS``, or ``None`` if it gives no valid date-time.
+
+    Raises:
+        NotImplementedError: For a time zone, which Kodi converts to local time.
+    """
+    if len(text) == 10:
+        return _date_time(_leading_int(text[-4:]), _leading_int(text[3:7]), _leading_int(text[:2]))
+    date, _, time = text.partition("T")
+    if re.search("[-+Z]", time):
+        raise NotImplementedError(f"fake ListItem.setDateTime does not model the zone of {text!r}")
+    month, day = (date[5:7], date[8:10]) if len(date) >= 10 else ("1", "1")
+    hour, minute = (time[:2], time[3:5]) if len(time) >= 5 else ("0", "0")
+    second = time[6:8] if len(time) >= 8 else "0"
+    return _date_time(
+        *(_leading_int(part) for part in (date[:4], month, day, hour, minute, second))
+    )
+
+
 class ListItem:
     """An item for lists and plugin directories.
 
@@ -581,6 +641,7 @@ class ListItem:
         self._selected = False
         self._picture_tag: xbmc.InfoTagPicture | None = None
         self.fake_size = 0
+        self.fake_date_time: str | None = None
 
     def _gui_lock(self) -> None:
         """Take Kodi's GUI lock for a call, unless offscreen: count it and run a main-loop pass."""
@@ -740,6 +801,17 @@ class ListItem:
             if not isinstance(value, str) or not value.isascii() or not value.isdigit():
                 raise ValueError(f"size {value!r} is not a decimal string of a byte count")
             self.fake_size = int(value)
+
+    def setDateTime(self, dateTime: str) -> None:
+        """Set the item's date-time (``m_dateTime``), which Kodi's sort by date reads.
+
+        ``fake_date_time`` holds it as ``YYYY-MM-DD HH:MM:SS``, ``None`` while it is not valid.
+
+        Args:
+            dateTime: The text, read as :func:`_read_date_time` says.
+        """
+        self._gui_lock()
+        self.fake_date_time = _read_date_time(dateTime)
 
 
 class Action:

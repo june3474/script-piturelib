@@ -36,7 +36,7 @@ DB에 저장하지 않는 엔터티:
 - **정렬 키**(`*_sort`): 자연 정렬 키(research R7, spec FR-053).
 - **동일성 키**: research R6의 정규화 결과. 자격 증명이 없다.
 - 모든 연결은 `PRAGMA foreign_keys=ON`, `journal_mode=WAL`, `busy_timeout=5000`.
-- 스키마 버전은 `PRAGMA user_version`에 둔다. 이 문서는 버전 5다(버전 5: `album_member` 색인 2개, 2026-12-08. 버전 4: `smart_category`에 `path` 범주, 2026-12-07. 버전 3: `picture.file_size` 추가, 2026-12-05. 버전 2: `smart_condition.joiner` 추가, 2026-12-01. 단계 `STEPS[1]`이 `ALTER TABLE ... ADD COLUMN`으로 더하고 기존 행은 `and`가 된다).
+- 스키마 버전은 `PRAGMA user_version`에 둔다. 이 문서는 버전 7이다(버전 7: `smart_album.sort_field`에 `rep_date` 추가, 2026-12-25. 버전 6: `picture.rep_date`를 트리거가 채우는 저장 열로 바꿈, T269. 버전 5: `album_member` 색인 2개, 2026-12-08. 버전 4: `smart_category`에 `path` 범주, 2026-12-07. 버전 3: `picture.file_size` 추가, 2026-12-05. 버전 2: `smart_condition.joiner` 추가, 2026-12-01. 단계 `STEPS[1]`이 `ALTER TABLE ... ADD COLUMN`으로 더하고 기존 행은 `and`가 된다).
 
 ## 3. 표
 
@@ -125,7 +125,7 @@ PRD §4.4, §7.5.
 | 열 | 형식 | 제약 |
 |---|---|---|
 | `album_id` | INTEGER | PK, FK `album(id)` ON DELETE CASCADE, `smart` 앨범만(트리거) |
-| `sort_field` | TEXT | NOT NULL, `IN ('file_name','path','added_at','taken_at','random')`, 기본 `taken_at` |
+| `sort_field` | TEXT | NOT NULL, `IN ('file_name','path','rep_date','added_at','taken_at','random')`, 기본 `taken_at` |
 | `sort_dir` | TEXT | `random`이면 NULL, 아니면 `IN ('asc','desc')`, 기본 `asc` |
 | `limit_count` | INTEGER | NULL 또는 1–10000 |
 

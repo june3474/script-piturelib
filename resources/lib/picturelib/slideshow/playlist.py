@@ -4,9 +4,10 @@
   natural path order (the stored ``path_sort``, spec FR-053); the folders of a multipath Source
   follow one another in the order given. :func:`build_album` lists an album's final list
   (``library.albums.resolve``: standard albums in member order, system and smart albums in their
-  own), except that a ``path in`` smart album recursively lists its folder and applies its media
-  type. Both read one record per file, its representative of the current Sources (PRD §7.2), and
-  play each file once.
+  own), except that a ``path in`` smart album lists its folder's pictures at any depth, all
+  together in the album's sort order, and applies its media type
+  (``library.albums.path_in_recursive``). Both read one record per file, its representative of
+  the current Sources (PRD §7.2), and play each file once.
 - The final-stage validity check (PRD §7.9) applies to the whole list: inaccessible files are left
   out. A smart album's ``limit`` then keeps its first accessible pictures (smart-album-query §5).
   Then, with "Exclude videos in the slideshow" on, video clips are left out and counted; only
@@ -202,11 +203,10 @@ def build_album(
         return Playlist([], 0)
     if album.type == "smart":
         query = smart.load_smart(conn, album.id)
-        path_definition = None if query is None else albums.path_in(query)
-        if path_definition is not None:
-            folder, media_type = path_definition
-            ids = browse.pictures_in(conn, roots, folder, direct_only=False, media_type=media_type)
-            return _final(conn, ids, exclude_videos)
+        # ``resolve`` gives an ``in`` album's direct pictures only; a recursive slideshow also
+        # plays those of its subfolders, sorted together with them.
+        if query is not None and albums.path_in(query) is not None:
+            return _final(conn, albums.path_in_recursive(conn, roots, query), exclude_videos)
     ids = albums.resolve(conn, roots, album)
     return _final(conn, ids, exclude_videos, albums.result_limit(conn, album))
 

@@ -63,7 +63,8 @@ Smart albums (US5, T119):
   nothing (album-manager-ui §4). :func:`check_smart_album_listing` additionally returns immediate
   folder items for ``path in``.
 - A ``path in`` album resolves to direct pictures for album consumers, but its album-list count
-  also includes immediate subfolder items.
+  also includes immediate subfolder items. :func:`path_in_recursive` gives its pictures at any
+  depth for the recursive slideshow. Both lists are in the album's sort order.
 - :func:`save_smart` creates or overwrites a smart album, checking name, conditions (T227),
   parentheses, cycle and value forms in that order. Conditions on albums deleted meanwhile are
   left out and counted (FR-054), before the conditions check: a definition whose only condition
@@ -364,6 +365,30 @@ def path_in(query: SmartQuery) -> tuple[str, str | None] | None:
             elif category.category == "media":
                 media_type = str(condition.value)
     return None if folder is None else (folder, media_type)
+
+
+def path_in_recursive(conn: db.Connection, roots: Collection[str], query: SmartQuery) -> list[int]:
+    """List the pictures at any depth below the folder of a path ``in`` definition.
+
+    The definition is evaluated with ``under`` in place of ``in``, so its media type, its sort
+    (missing values last, random shuffled) and the hiding of restricted Sources work as in any
+    other smart album, without a sorted folder query of their own.
+
+    Args:
+        conn: A library connection.
+        roots: The identity keys of the current Source roots.
+        query: A valid path ``in`` definition; ``in`` is its only condition but the media type.
+
+    Returns:
+        The picture IDs in the definition's sort order, before the validity check.
+    """
+    categories = tuple(
+        category._replace(conditions=tuple(c._replace(op="under") for c in category.conditions))
+        if category.category == "path"
+        else category
+        for category in query.categories
+    )
+    return _evaluate(conn, roots, query._replace(categories=categories), _RNG)
 
 
 def _resolve_smart(

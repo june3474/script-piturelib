@@ -53,9 +53,10 @@ _OPS = {
 # The most conditions a category holds; the others have no limit here.
 _MAX_CONDITIONS = {"media": 1, "folder": 6, "path": 6}
 _MAX_PATH = 2000
-_DEFAULT_SORT = ("taken_at", "asc")
 _DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
-_SORT_FIELDS = ("file_name", "path", "added_at", "taken_at", "random")
+# ``rep_date`` is the representative date (PRD §7.2), which every picture has; the check of
+# ``smart_album.sort_field`` (storage/schema.py) must accept the same fields.
+_SORT_FIELDS = ("file_name", "path", "rep_date", "added_at", "taken_at", "random")
 
 
 class SmartQueryFormatError(ValueError):
@@ -245,19 +246,20 @@ class SmartQuery(NamedTuple):
             category.conditions for category in self.categories if category.category != "media"
         )
 
-    def without_path_in_order(self) -> SmartQuery:
-        """Give the definition with the sort and limit an ``in`` path condition leaves unused.
+    def without_path_in_limit(self) -> SmartQuery:
+        """Give the definition without the limit an ``in`` path condition leaves unused.
 
-        Sort and limit mean nothing beside ``in`` (smart-album-query §3 rule 7): such a
-        definition is read and stored with the defaults, taken_at ascending and no limit.
+        A limit means nothing beside ``in`` (smart-album-query §3 rule 7), because such an album
+        shows a folder's items: it is read and stored as no limit. The sort stays, because it
+        orders the album's pictures.
 
         Returns:
-            The definition with the default sort and no limit if it holds an ``in`` path
-            condition; else the definition unchanged.
+            The definition with no limit if it holds an ``in`` path condition; else the
+            definition unchanged.
         """
         if not _path_in_positions(self.categories):
             return self
-        return self._replace(sort=Sort(*_DEFAULT_SORT), limit=None)
+        return self._replace(limit=None)
 
     def build_expr(self) -> Expr:
         """Build the contract's expression tree: media AND (date, place, folder, album, path).

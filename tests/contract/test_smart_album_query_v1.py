@@ -1154,6 +1154,8 @@ def test_validate_requires_a_lowercase_user_album_id(value: object) -> None:
         pytest.param("file_name", "desc", id="file-name-desc"),
         pytest.param("path", "asc", id="path-asc"),
         pytest.param("path", "desc", id="path-desc"),
+        pytest.param("rep_date", "asc", id="date-asc"),
+        pytest.param("rep_date", "desc", id="date-desc"),
         pytest.param("added_at", "asc", id="added-asc"),
         pytest.param("added_at", "desc", id="added-desc"),
         pytest.param("taken_at", "asc", id="taken-asc"),

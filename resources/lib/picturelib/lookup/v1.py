@@ -58,6 +58,9 @@ does not have (the router then fails the listing, §3).
   skin widget loads on Home neither shows nor uses up the notice. Once shown, the check costs one
   home-property read; the window is queried last (it takes Kodi's GUI lock), only while a network
   Source has records.
+- A list with at least one picture or video clip offers Kodi's sort methods
+  (``plugin.add_sort_methods``), the list's own order first. Lists of folders alone offer none:
+  folders have no size or date to sort by.
 - An album (``/v1/albums?id=``) whose first page is empty although its database result is not
   (the validity check left out every picture) shows a notice that a Source may be unreachable,
   on every such opening in a media window (PRD §7.11.1). Lists with pictures, albums empty in the
@@ -845,4 +848,8 @@ def handle(
     representative.hide_below(conn, restricted.roots, roots)
     _notify_network(conn, roots, restricted.roots)
     items = answer(_Request(conn, params, mode, roots, restricted.roots))
+    # Here, not in the router, so the slideshow's ``/internal/`` list, whose labels carry its
+    # order, never offers another one.
+    if any(not item.is_folder for item in items):
+        plugin.add_sort_methods()
     return plugin.Listing(items, not restricted.possible)

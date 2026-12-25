@@ -169,6 +169,31 @@ def test_items_are_numbered_in_token_order_with_their_file_paths(
     )
 
 
+def test_slideshow_list_offers_no_sort_methods(
+    library_db: sqlite3.Connection,
+    make_source: Callable[..., Source],
+    jpeg_bytes: JpegBuilder,
+    request_list: Callable[[str], Listing],
+    kodi: fakekodi.State,
+) -> None:
+    """The numbered labels carry the slideshow's order: Kodi must not offer another one.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        jpeg_bytes: The JPEG builder.
+        request_list: Invokes the plug-in.
+        kodi: The fake Kodi state.
+    """
+    source = make_source({"a.jpg": jpeg_bytes()})
+    scan([source.path])
+
+    listing = request_list(_slideshow(playlist.write_token(_ids(library_db, source, "a.jpg"))))
+
+    assert len(listing.entries) == 1
+    assert [c for c in kodi.plugin_calls if c.function == "addSortMethod"] == []
+
+
 @pytest.mark.parametrize(
     ("position", "count", "label"),
     [

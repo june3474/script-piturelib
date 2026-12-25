@@ -19,7 +19,7 @@ definition.
 
 A ``path under`` condition is an indexed binary identity-key range, while ``path in`` compares
 the indexed direct-parent key. A definition holding an ``in`` path condition is stored and read
-with the default sort and no limit (smart-album-query §3 rule 7).
+with its sort, which orders its pictures, but no limit (smart-album-query §3 rule 7).
 """
 
 from __future__ import annotations
@@ -63,6 +63,8 @@ _DATE_COLUMNS = {
 _SORT_COLUMNS = {
     "file_name": ("substr(picture.name_sort, 1, instr(picture.name_sort, char(1) || char(1)) - 1)"),
     "path": "picture.path_sort",
+    # The date the year lists and "Date" conditions use, so all three agree on a picture.
+    "rep_date": "picture.rep_date",
     "added_at": "picture.added_at",
     "taken_at": "picture.taken_at",
 }
@@ -338,13 +340,13 @@ def save_smart(conn: sqlite3.Connection, album_id: int, query: SmartQuery) -> No
     Args:
         conn: A library connection in a transaction.
         album_id: Internal ID of the existing smart album.
-        query: Valid definition to store; with an ``in`` path condition, its sort and limit are
-            stored as the defaults.
+        query: Valid definition to store; with an ``in`` path condition, its limit is stored as
+            none, because it is unused there.
 
     Raises:
         ValueError: An album condition does not name an existing user album.
     """
-    query = query.without_path_in_order()
+    query = query.without_path_in_limit()
     conditions = _stored_conditions(conn, query)
     conn.execute("DELETE FROM smart_album WHERE album_id = ?", (album_id,))
     conn.execute(
@@ -440,7 +442,7 @@ def load_smart(conn: sqlite3.Connection, album_id: int) -> SmartQuery | None:
 
     Returns:
         The valid query, or None when absent or damaged; with an ``in`` path condition, with
-        the default sort and no limit whatever is stored.
+        no limit whatever is stored.
     """
     row = conn.execute(
         "SELECT sort_field, sort_dir, limit_count FROM smart_album WHERE album_id = ?",
@@ -452,7 +454,7 @@ def load_smart(conn: sqlite3.Connection, album_id: int) -> SmartQuery | None:
     if categories is None:
         return None
     query = SmartQuery(categories, Sort(str(row[0]), row[1]), row[2])
-    return None if query.validate() else query.without_path_in_order()
+    return None if query.validate() else query.without_path_in_limit()
 
 
 def referencing_smart_albums(conn: sqlite3.Connection, ids: Collection[int]) -> list[int]:

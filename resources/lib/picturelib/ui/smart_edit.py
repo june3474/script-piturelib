@@ -36,8 +36,9 @@ change.
 - Place is edited as the other categories whatever the location settings (user 2026-12-01):
   the library may hold places from earlier scans.
 - A path row has fixed field ``items``, operators ``under`` and ``in``, and an identity-key folder
-  value. While a non-blank ``in`` row exists, sort and limit are unavailable and :meth:`to_query`
-  writes their defaults; the edit retains the user's choices and restores them after ``in`` goes.
+  value. While a non-blank ``in`` row exists, the limit is unavailable and :meth:`to_query`
+  writes none; the edit retains the user's limit and restores it after ``in`` goes. The sort
+  stays editable, because it orders the pictures of an ``in`` album too.
 - Random sorting has no direction; leaving it sorts ascending. The limit is stored as typed.
 - The stage is ``CHECK`` until :meth:`SmartEdit.mark_checked` (the result window's OK), then
   ``SAVE`` until a value other than the poster changes: the name, or the definition (an edit of
@@ -92,7 +93,9 @@ VALUE_ALBUM = "album"
 VALUE_PATH = "path"
 VALUE_NONE = "none"
 
-SORT_FIELDS = ("file_name", "path", "added_at", "taken_at", "random")
+# In the order the manager lists them: the representative date comes before the two dates it is
+# chosen from, as in the date category's fields.
+SORT_FIELDS = ("file_name", "path", "rep_date", "added_at", "taken_at", "random")
 
 # The stage of the Check/Save button (album-manager-ui §4).
 CHECK = "check"
@@ -502,8 +505,8 @@ class SmartEdit:
         """Build the definition as edited.
 
         Returns:
-            The smart query, unvalidated. A path ``in`` condition writes the contract's default
-            order and no limit while retaining the user's choices in this edit.
+            The smart query, unvalidated. A path ``in`` condition writes no limit while
+            retaining the user's limit in this edit.
         """
         categories = tuple(
             Category(
@@ -515,7 +518,7 @@ class SmartEdit:
             )
             for name in CATEGORIES
         )
-        return SmartQuery(categories, self._sort, self._limit).without_path_in_order()
+        return SmartQuery(categories, self._sort, self._limit).without_path_in_limit()
 
     def _has_conditions(self, category: str) -> bool:
         """Tell whether a category has a condition.
@@ -852,8 +855,8 @@ class SmartEdit:
 
     @property
     def direction_enabled(self) -> bool:
-        """Whether the direction button works: not for random or a path ``in`` condition."""
-        return self.sort_enabled() and self._sort.field != "random"
+        """Whether the direction button works: not for random, which has no direction."""
+        return self._sort.field != "random"
 
     def path_in_active(self) -> bool:
         """Tell whether the edited definition has a non-blank path ``in`` condition.
@@ -862,14 +865,6 @@ class SmartEdit:
             True while a path ``in`` condition is part of the definition.
         """
         return any(condition.op == "in" for condition in self._conditions("path"))
-
-    def sort_enabled(self) -> bool:
-        """Tell whether the sort field may be edited.
-
-        Returns:
-            False while a path ``in`` condition makes ordering unused; otherwise True.
-        """
-        return not self.path_in_active()
 
     def limit_enabled(self) -> bool:
         """Tell whether the limit may be edited.
@@ -886,9 +881,9 @@ class SmartEdit:
             field: One of ``SORT_FIELDS``.
 
         Returns:
-            True if the field changed; False while a path ``in`` condition disables the sort.
+            True if the field changed.
         """
-        if field == self._sort.field or not self.sort_enabled():
+        if field == self._sort.field:
             return False
         if field == "random":
             direction: str | None = None

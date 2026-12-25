@@ -3,8 +3,9 @@
 Later versions are steps on top of it: version 2 adds ``smart_condition.joiner``, version 3
 ``picture.file_size``, version 4 the ``path`` category of ``smart_category``, version 5 the
 ``album_member`` indexes for deletions, version 6 the stored ``picture.rep_date`` its triggers
-fill (data-model §7). The version 1 ``rep_date`` below is a generated column; version 6 rebuilds
-``picture`` with a stored ``rep_date`` in its place.
+fill, version 7 the ``rep_date`` sort of ``smart_album`` (data-model §7). The version 1
+``rep_date`` below is a generated column; version 6 rebuilds ``picture`` with a stored
+``rep_date`` in its place.
 
 Only SQLite 3.31 features are used (research R2): no ``STRICT``, ``RETURNING`` or JSON operators.
 Statements run one by one through ``execute``: ``executescript`` would commit the caller's
@@ -619,3 +620,61 @@ def store_rep_date(conn: sqlite3.Connection) -> None:
         )
     conn.execute("DROP TABLE temp.poster_v5")
     conn.execute("DROP TABLE temp.member_v5")
+
+
+# Version 7: ``smart_album`` of version 1 with ``rep_date`` among its sort fields, so a smart album
+# can be sorted by the representative date. Written out here, not built from the version 1 text,
+# so a later change to that text cannot change what this step makes.
+_SMART_ALBUM_V7 = """
+    CREATE TABLE smart_album (
+        album_id INTEGER PRIMARY KEY REFERENCES album (id) ON DELETE CASCADE,
+        sort_field TEXT NOT NULL DEFAULT 'taken_at' CHECK (
+            sort_field IN ('file_name', 'path', 'rep_date', 'added_at', 'taken_at', 'random')
+        ),
+        sort_dir TEXT DEFAULT 'asc' CHECK (
+            CASE WHEN sort_field = 'random' THEN sort_dir IS NULL
+            ELSE sort_dir IS NOT NULL AND sort_dir IN ('asc', 'desc') END
+        ),
+        limit_count INTEGER CHECK (limit_count BETWEEN 1 AND 10000)
+    )
+    """
+_SMART_ALBUM_COLUMNS = "album_id, sort_field, sort_dir, limit_count"
+
+
+def add_rep_date_sort(conn: sqlite3.Connection) -> None:
+    """Let ``smart_album.sort_field`` hold ``rep_date``, the representative date (data-model §7).
+
+    Migration step 6 → 7. SQLite cannot change a CHECK, so ``smart_album`` is rebuilt, and with it
+    its child ``smart_category`` and grandchild ``smart_condition``: the connection keeps its
+    foreign keys on (the pragma cannot change inside the transaction), so dropping
+    ``smart_album`` alone would delete every category and condition through the cascades. As in
+    :func:`add_path_category`, the rows are copied aside to temporary tables, the tables are
+    dropped children first, created anew under their own names (the children with their version 4
+    text, which is still current) and the rows copied back unchanged, parents first (condition
+    IDs included). The triggers of ``smart_album`` go with the table and are made again from their
+    stored SQL; the children have none, and no table has an index of its own. Runs inside the
+    caller's transaction and does not commit.
+
+    Args:
+        conn: The connection holding the write lock.
+    """
+    triggers = conn.execute(
+        "SELECT sql FROM main.sqlite_master WHERE type = 'trigger' AND tbl_name = 'smart_album'"
+        " ORDER BY rowid"
+    ).fetchall()
+    # Parents first; the drops go through it backwards.
+    tables = (
+        ("smart_album", _SMART_ALBUM_V7, _SMART_ALBUM_COLUMNS),
+        ("smart_category", _SMART_CATEGORY_V4, _CATEGORY_COLUMNS),
+        ("smart_condition", _SMART_CONDITION_V4, _CONDITION_COLUMNS),
+    )
+    for name, _, columns in tables:
+        conn.execute(f"CREATE TEMP TABLE {name}_v6 AS SELECT {columns} FROM main.{name}")
+    for name, _, _ in reversed(tables):
+        conn.execute(f"DROP TABLE main.{name}")
+    for name, statement, columns in tables:
+        conn.execute(statement)
+        conn.execute(f"INSERT INTO main.{name} ({columns}) SELECT {columns} FROM temp.{name}_v6")
+        conn.execute(f"DROP TABLE temp.{name}_v6")
+    for (trigger,) in triggers:
+        conn.execute(trigger)

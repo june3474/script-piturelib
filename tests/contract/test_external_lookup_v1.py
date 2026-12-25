@@ -3318,6 +3318,190 @@ def test_picture_and_video_items_carry_the_stored_file_size(
     ]
 
 
+def test_picture_and_video_items_carry_the_representative_date_as_their_date(
+    library_db: sqlite3.Connection, make_source: SourceBuilder, get: Get
+) -> None:
+    """Kodi's sort by date reads the item's date-time: the representative date with its time.
+
+    ``taken.jpg`` and the clip have a valid capture time. ``early.jpg`` was "taken" in 1980, an
+    unset camera clock: its date is the time it was added, while ``InfoTagPicture`` keeps 1980.
+
+    Catches: the capture time used as the date, the time of day lost, clips left without a date.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        get: The request function.
+    """
+    files: Mapping[str, Fields] = {
+        "trip/taken.jpg": {"taken_at": "2023-05-03 11:58:21"},
+        "trip/clip.mp4": {"taken_at": "2023-06-04 01:02:03"},
+        "trip/early.jpg": {"taken_at": "1980-01-01 00:00:00", "added_at": "2024-02-03 04:05:06"},
+    }
+    _library(library_db, make_source, files)
+
+    listing = get("/v1/lastfolders?name=trip")
+
+    assert {e.label: e.item.fake_date_time for e in listing.entries} == {
+        "taken.jpg": "2023-05-03 11:58:21",
+        "clip.mp4": "2023-06-04 01:02:03",
+        "early.jpg": "2024-02-03 04:05:06",
+    }
+
+
+def test_folder_items_carry_no_date(
+    library_db: sqlite3.Connection, make_source: SourceBuilder, get: Get
+) -> None:
+    """A folder beside pictures has no date of its own.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        get: The request function.
+    """
+    _, root, _ = _library(library_db, make_source, {"trip/a.jpg": {}, "trip/sub/b.jpg": {}})
+
+    listing = get(f"/v1/folders?path={quote(f'{root}/trip')}")
+
+    assert [(e.label, e.item.fake_date_time) for e in listing.entries] == [
+        ("sub", None),
+        ("a.jpg", "2024-01-01 00:00:00"),
+    ]
+
+
+# --- §4 the sort methods Kodi offers -----------------------------------------------------------
+
+# (sortMethod, labelMask, label2Mask) in the order offered: unsorted, label, full path, size and
+# date, by the values of Kodi's enum SORT_METHOD (SortFileItem.h, 20.5 and 21.3).
+SORT_METHODS = [(method, "%L", "") for method in (40, 1, 35, 4, 3)]
+
+
+def _sort_methods(kodi: fakekodi.State) -> list[tuple[object, object, object]]:
+    """List the sort methods the last request offered, checking they precede the directory's end.
+
+    Args:
+        kodi: The fake Kodi state.
+
+    Returns:
+        ``(sortMethod, labelMask, label2Mask)`` per ``addSortMethod`` call, in order.
+    """
+    assert kodi.plugin_calls[-1].function == "endOfDirectory"
+    calls = [call.args for call in kodi.plugin_calls if call.function == "addSortMethod"]
+    assert all(args["handle"] == HANDLE for args in calls)
+    return [(args["sortMethod"], args["labelMask"], args["label2Mask"]) for args in calls]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        pytest.param("/v1/albums?id=system.all-pictures", id="system-album"),
+        pytest.param("/v1/albums?id=system.all-videos", id="videos-only"),
+        pytest.param(f"/v1/albums?name={quote('상자')}", id="path-in-album-with-a-folder"),
+        pytest.param("/v1/folders?path={box}", id="folder-with-a-subfolder"),
+        pytest.param("/v1/lastfolders?name=Box", id="last-folder"),
+        pytest.param("/v1/dates?year=2024", id="year"),
+        pytest.param(f"/v1/places?country={quote(KOREA)}&city={quote(SEOUL)}", id="city"),
+    ],
+)
+def test_picture_list_offers_kodis_sort_methods_unsorted_first(
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    get: Get,
+    kodi: fakekodi.State,
+    url: str,
+) -> None:
+    """Kodi selects the first method unless the user chose one, so the add-on's order stays.
+
+    The mask ``%L`` is the item's label, as Kodi shows it for a plugin that offers no sort method;
+    without one the mask would be the title (``%T``), which these items do not have.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        get: The request function.
+        kodi: The fake Kodi state.
+        url: The list; ``{box}`` stands for the quoted folder.
+    """
+    place: Fields = {"country": KOREA, "city": SEOUL}
+    files = {"Box/a.jpg": place, "Box/clip.mp4": {}, "Box/여행/b.jpg": {}}
+    _, root, _ = _library(library_db, make_source, files)
+    inside = Condition("items", "in", f"{root}/Box")
+    smart_album(library_db, "상자", smart_query({"path": [inside]}))
+
+    listing = get(url.replace("{box}", quote(f"{root}/Box")))
+
+    assert not all(e.is_folder for e in listing.entries)
+    assert _sort_methods(kodi) == SORT_METHODS
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        pytest.param("/v1/", id="entry-points"),
+        pytest.param("/v1/albums", id="album-nodes"),
+        pytest.param("/v1/albums?id=system.all-albums", id="album-list"),
+        pytest.param("/v1/folders", id="source-roots"),
+        pytest.param("/v1/folders?path={root}", id="folder-of-folders"),
+        pytest.param("/v1/lastfolders", id="last-folders"),
+        pytest.param("/v1/dates", id="years"),
+        pytest.param("/v1/places", id="cities"),
+    ],
+)
+def test_folder_only_list_offers_no_sort_methods(
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    get: Get,
+    kodi: fakekodi.State,
+    url: str,
+) -> None:
+    """Folders have no size or date to sort by, and their order means something: it stays.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        get: The request function.
+        kodi: The fake Kodi state.
+        url: The list; ``{root}`` stands for the quoted Source root.
+    """
+    fields: Fields = {"country": KOREA, "city": SEOUL}
+    _, root, _ = _library(library_db, make_source, {"Box/a.jpg": fields})
+
+    listing = get(url.replace("{root}", quote(root)))
+
+    assert listing.entries and all(e.is_folder for e in listing.entries)
+    assert _sort_methods(kodi) == []
+
+
+@pytest.mark.parametrize(
+    ("url", "succeeded"),
+    [("/v1/dates?year=1999", True), ("/v1/nothing", False)],
+    ids=["empty", "failed"],
+)
+def test_list_without_items_offers_no_sort_methods(
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    get: Get,
+    kodi: fakekodi.State,
+    url: str,
+    succeeded: bool,
+) -> None:
+    """An empty or failed list has nothing to sort.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        get: The request function.
+        kodi: The fake Kodi state.
+        url: The list.
+        succeeded: Whether it succeeds.
+    """
+    _library(library_db, make_source, {"Box/a.jpg": {}})
+
+    listing = get(url)
+
+    assert (listing.succeeded, listing.entries, _sort_methods(kodi)) == (succeeded, [], [])
+
+
 def test_folder_items_carry_no_size(
     library_db: sqlite3.Connection, make_source: SourceBuilder, get: Get
 ) -> None:

@@ -6,6 +6,13 @@ import fakekodi
 from fakekodi import PluginCall
 from xbmcgui import ListItem
 
+# The values of Kodi's enum SORT_METHOD (xbmc/SortFileItem.h, the same in 20.5 and 21.3).
+SORT_METHOD_LABEL = 1
+SORT_METHOD_DATE = 3
+SORT_METHOD_SIZE = 4
+SORT_METHOD_FULLPATH = 35
+SORT_METHOD_UNSORTED = 40
+
 
 def _record(function: str, args: dict[str, object]) -> None:
     """Record one plugin call.

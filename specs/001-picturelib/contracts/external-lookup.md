@@ -10,6 +10,10 @@
 - 기본 주소: `plugin://script.picturelib/v1/`
 - 가변 값은 모두 쿼리 매개변수로 넘기며 URL 인코딩한다(UTF-8 퍼센트 인코딩).
 - 응답은 Kodi 디렉토리(`xbmcplugin`)다. 콘텐츠 유형은 `images`다.
+- **정렬 방법**(2026-12-25): 사진 항목이 하나라도 있는 `/v1/` 목록은 `addSortMethod`를 다음 순서로 부른다: `UNSORTED`(Kodi 이름
+  "기본", 목록의 순서), `LABEL`(이름), `FULLPATH`(경로), `SIZE`(크기), `DATE`(날짜). 모두 `labelMask="%L"`이다(Kodi의 기본값
+  `%T`는 라벨을 바꾼다). 폴더만 있는 목록과 `/internal/` 목록은 부르지 않는다. `addSortMethod`는 응답의 항목 순서를 바꾸지 않는다.
+  `SORT_METHOD_DATE_TAKEN`은 Kodi 21.3의 `CPluginDirectory::AddSortMethod`가 무시하므로 쓰지 않는다.
 - 모든 사진 목록은 최종 단계 유효성 검사(PRD §7.9)를 거친다. 접근할 수 없는 항목은 빠지고 DB는 바뀌지 않는다.
 - **제한된 Source**(PRD §9.4: 공유 허용이 꺼졌거나 지금 잠겨 있는 Picture Source)는 없는 것처럼 다룬다. Source 경로는
   Kodi처럼 ASCII 대소문자 구분 없이 맞춘다. 가장 안쪽(경로가 가장 긴) Source(같은 길이가 여럿이면 그중 하나라도)가 제한된
@@ -54,7 +58,7 @@
 | `/v1/albums` | `id=system.random-albums` | 사용자 앨범 폴더 | 호출마다 무작위. 설정 "무작위" 개수까지 |
 | `/v1/albums` | `id=system.albums-by-years` | 연도 폴더(`/v1/dates`와 같은 목록) | 연도 내림차순 |
 | `/v1/albums` | `id=system.albums-by-places` | 도시 폴더(`/v1/places`와 같은 목록). 장소가 숨겨지면 빈 목록 | 표시 이름 자연 정렬(이름이 겹치면 "도시, 국가") |
-| `/v1/albums` | `id`(위 노드 ID가 아닌 값) | 그 앨범의 최종 사진 목록. 경로 조건 "are in"인 스마트 앨범은 `/v1/folders?path=`와 같은 목록(하위 폴더 항목 `picturelib.folder_path` 속성 포함과 바로 안의 사진, `limit`·`offset`은 사진에만 적용; 앨범의 미디어 유형이 Pictures나 Videos면 `media=image`·`media=video`로 `/v1/folders?path=`를 부른 것과 같고 폴더 항목의 주소에도 `media`가 붙는다; 2026-12-07) | 앨범 자체 순서(PRD §7.6–§7.8). "are in"은 폴더 탐색 순서 |
+| `/v1/albums` | `id`(위 노드 ID가 아닌 값) | 그 앨범의 최종 사진 목록. 경로 조건 "are in"인 스마트 앨범은 `/v1/folders?path=`와 같은 구성의 목록(하위 폴더 항목 `picturelib.folder_path` 속성 포함과 바로 안의 사진, `limit`·`offset`은 사진에만 적용; 앨범의 미디어 유형이 Pictures나 Videos면 `media=image`·`media=video`로 `/v1/folders?path=`를 부른 것과 사진의 순서만 다르고 폴더 항목의 주소에도 `media`가 붙는다; 2026-12-07) | 앨범 자체 순서(PRD §7.6–§7.8). "are in"은 폴더 항목이 폴더 탐색 순서로 먼저, 이어서 사진이 앨범 정렬 순서(2026-12-25) |
 | `/v1/albums` | `name` | 그 이름의 사용자 앨범(표준·스마트)의 최종 목록. 결과는 그 앨범의 `id=<공개 ID>`와 같다(2026-12-07). `id`가 함께 있으면 `id`가 우선이고 `name`은 무시한다 | 앨범 자체 순서 |
 | `/v1/folders` | — | Source 루트 폴더 | 이름 자연 정렬 |
 | `/v1/folders` | `path`, 선택 `media` | 하위 폴더, 이어서 그 폴더에 직접 있는 사진(`media`가 있으면 그 유형만) | 각각 자연 정렬 |
@@ -120,6 +124,7 @@
 | 폴더 여부 | 아니요 |
 | 아트 `thumb`, `poster`, `fanart` | 이미지는 셋 다 항목 경로(Kodi가 썸네일을 만든다). 비디오는 아트 없음(`poster`, `fanart`는 2026-12-14 추가) |
 | 사진 정보(`InfoTagPicture`) | 해상도(`width,height`), 촬영 시각(있으면) |
+| 날짜(`ListItem` 날짜) | 대표 날짜(PRD §7.2). Kodi의 "날짜" 정렬과 위젯의 `sortby="date"`가 쓴다. 폴더 항목에는 없다(2026-12-25) |
 | 크기 | 파일 크기(바이트, `ListItem` 크기). 저장된 값이 있을 때만. Kodi 사진 정보창의 "파일 크기"(2026-12-05, T252) |
 | 속성 `picturelib.media_type` | `image` 또는 `video` |
 | 속성 `picturelib.added_at` | 등록 시각 `YYYY-MM-DD HH:MM:SS` |

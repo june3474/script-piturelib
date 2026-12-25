@@ -2115,10 +2115,10 @@ def test_path_brackets_joins_plus_and_minus_use_the_row_controls(
     assert _shown_rows(window, "path") == [("", "are under", "/사진")]
 
 
-def test_path_in_disables_sort_and_limit_until_the_operator_changes_back(
+def test_path_in_disables_only_the_limit_until_the_operator_changes_back(
     kodi: fakekodi.State, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """All three sort/limit controls grey out for ``in`` and return for ``under``.
+    """The limit greys out for ``in`` and returns for ``under``; the sort stays selectable.
 
     Args:
         kodi: The fake Kodi state.
@@ -2150,7 +2150,7 @@ def test_path_in_disables_sort_and_limit_until_the_operator_changes_back(
         _discard(),
     )
 
-    assert seen == [[False, False, False], [True, True, True]]
+    assert seen == [[True, True, False], [True, True, True]]
 
 
 @pytest.mark.parametrize("op", [3, 4], ids=["empty", "not-empty"])
@@ -2842,6 +2842,7 @@ def test_sort_field_lists_the_sort_fields_and_random_disables_the_direction(
     Args:
         kodi: The fake Kodi state.
     """
+    offered = ["File name", "Full path", "Date", "Date added", "Date taken", "Random"]
     sort = fakekodi.click(sm.SORT_FIELD)
     seen: list[object] = []
     look = _note(
@@ -2853,11 +2854,11 @@ def test_sort_field_lists_the_sort_fields_and_random_disables_the_direction(
         ),
     )
 
-    _run(kodi, None, _answer("select", 4, sort), look, _answer("select", 0, sort), look, _discard())
+    _run(kodi, None, _answer("select", 5, sort), look, _answer("select", 0, sort), look, _discard())
 
     assert [(c["heading"], c["list"], c["preselect"]) for c in _calls(kodi, "select")] == [
-        ("Sort", ["File name", "Full path", "Date added", "Date taken", "Random"], 3),
-        ("Sort", ["File name", "Full path", "Date added", "Date taken", "Random"], 4),
+        ("Sort", offered, 4),
+        ("Sort", offered, 5),
     ]
     assert seen == [("Random", "", False), ("File name", "Ascending", True)]
 
@@ -3299,6 +3300,57 @@ def test_path_in_check_lists_folders_then_pictures_and_can_save(
     assert result == [("Result: 4 items", ["여행", "a.jpg", "b.mp4", "c.jpg"])]
     assert run.saved is True
     assert stored == _query({"path": [Condition("items", "in", root)]})
+
+
+def test_path_in_check_and_save_follow_the_chosen_sort(
+    kodi: fakekodi.State,
+    library_db: sqlite3.Connection,
+    pics: dict[str, int],
+    root: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Name descending beside "are in": Check lists c, b, a after the folder; Save keeps it.
+
+    Args:
+        kodi: The fake Kodi state.
+        library_db: A library connection.
+        pics: The registered pictures.
+        root: The Source root identity key.
+        monkeypatch: pytest's monkeypatch fixture.
+    """
+    monkeypatch.setattr(smart_manager.folder_picker, "choose_folder", lambda current: root)
+    result: list[object] = []
+
+    def listed(window: xbmcgui.WindowXMLDialog) -> object:
+        """Read the Check window's labels.
+
+        Args:
+            window: The Check result window.
+
+        Returns:
+            Its labels in order.
+        """
+        control = cast(xbmcgui.ControlList, window.getControl(common.CHECK_LIST))
+        return [control.getListItem(i).getLabel() for i in range(control.size())]
+
+    _run(
+        kodi,
+        None,
+        _answer("select", 1, fakekodi.click(_row("path", 0, sm.OPERATOR))),
+        fakekodi.click(_row("path", 0, sm.VALUE)),
+        _answer("select", 0, fakekodi.click(sm.SORT_FIELD)),
+        fakekodi.click(sm.SORT_DIRECTION),
+        CHECK,
+        _note(result, listed),
+        RESULT_OK,
+        CHECK,
+    )
+
+    stored = _stored(library_db, _album(library_db, "New Album"))[2]
+    assert result == [["여행", "c.jpg", "b.mp4", "a.jpg"]]
+    assert stored == _query({"path": [Condition("items", "in", root)]})._replace(
+        sort=Sort("file_name", "desc")
+    )
 
 
 def test_check_passes_once_a_condition_is_added_after_the_refusal(

@@ -720,6 +720,56 @@ SMART_QUERY = SmartQuery(
 )
 
 
+def test_path_in_album_is_written_with_its_sort_and_no_limit(
+    library_db: sqlite3.Connection, dest: Path
+) -> None:
+    """The sort of an "are in" album is the user's, so it is exported; its limit is unused.
+
+    Catches: the default sort written in place of the chosen one, or an unused limit exported.
+
+    Args:
+        library_db: A library connection.
+        dest: The export folder.
+    """
+    path_in = Condition("items", "in", "/m/P/2024/서울/旅行")
+    categories = tuple(
+        Category(name, "and", 0, 0, (path_in,) if name == "path" else ())
+        for name in ("media", "date", "place", "folder", "album", "path")
+    )
+    smart_id = _album(library_db, ID_A, "바로 안", "smart")
+    _save_smart(library_db, smart_id, SmartQuery(categories, Sort("file_name", "desc"), 100))
+
+    query = _exported(dest)["albums"][0]["query"]
+
+    assert (query["sort"], query["limit"]) == ({"field": "file_name", "direction": "desc"}, None)
+
+
+def test_album_sorted_by_the_representative_date_is_written_with_that_sort(
+    library_db: sqlite3.Connection, dest: Path
+) -> None:
+    """The sort field ``rep_date`` is written by its name, in the unchanged query version 2.
+
+    Args:
+        library_db: A library connection.
+        dest: The export folder.
+    """
+    smart_id = _album(library_db, ID_A, "날짜순", "smart")
+    dated = Condition("rep_date", "after", "2024-01-01")
+    categories = tuple(
+        Category(name, "and", 0, 0, (dated,) if name == "date" else ())
+        for name in ("media", "date", "place", "folder", "album", "path")
+    )
+    _save_smart(library_db, smart_id, SmartQuery(categories, Sort("rep_date", "desc"), 100))
+
+    written = _exported(dest)["albums"][0]["query"]
+
+    assert (written["version"], written["sort"], written["limit"]) == (
+        2,
+        {"field": "rep_date", "direction": "desc"},
+        100,
+    )
+
+
 def test_smart_album_is_written_with_its_definition_naming_albums_by_public_id(
     library_db: sqlite3.Connection, dest: Path
 ) -> None:

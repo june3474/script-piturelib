@@ -16,7 +16,8 @@
   (``folder1`` is the root folder itself), as stored; all five are always set, ``""`` for a
   level that does not exist, and deeper levels are not exposed.
   Images and video clips carry the stored file size, if known, for Kodi's picture info window
-  (T252); folder items have none.
+  (T252), and the representative date with its time as the item's own date, for Kodi's sorts by
+  size and by date; folder items have neither.
 - Location properties are set when the row has the value; :func:`readmodels.picture_rows` has
   already hidden what the location settings hide.
 """
@@ -200,4 +201,6 @@ def picture_item(row: PictureRow, roots: Mapping[str, str]) -> Item:
         resolution=_resolution(row),
         taken_at=row.taken_at,
         size=row.file_size,
+        # Not ``taken_at``: every picture has a representative date, so Kodi can place each one.
+        date=row.rep_date,
     )

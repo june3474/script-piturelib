@@ -20,6 +20,7 @@ STEPS: list[Step] = [
     schema.add_path_category,
     schema.add_member_indexes,
     schema.store_rep_date,
+    schema.add_rep_date_sort,
 ]
 
 

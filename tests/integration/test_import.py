@@ -893,12 +893,31 @@ def test_version_2_file_imports_a_path_condition_without_checking_the_folder(
     assert _counts(report) == (0, 1, 0, 0)
 
 
-def test_in_definition_imports_with_its_media_type_and_the_default_sort_and_no_limit(
+def test_definition_sorted_by_the_representative_date_imports_unchanged(
     tmp_path: Path, library_db: sqlite3.Connection
 ) -> None:
-    """``in`` may stand with a media type; the file's sort and limit are not kept beside it.
+    """The sort field ``rep_date`` is accepted and stored with its direction and limit.
 
-    Catches: ``in`` with a media type refused, or a sort and limit stored that mean nothing.
+    Args:
+        tmp_path: pytest's per-test directory.
+        library_db: A library connection.
+    """
+    query = _query(date=[_condition("taken", "not_empty", None)])
+    query["sort"] = {"field": "rep_date", "direction": "desc"}
+    query["limit"] = 5
+
+    _imported(tmp_path, _document([], [_smart(ID_A, "날짜순", query)]))
+
+    assert _definition(library_db, ID_A) == query
+
+
+def test_in_definition_imports_with_its_media_type_and_sort_and_no_limit(
+    tmp_path: Path, library_db: sqlite3.Connection
+) -> None:
+    """``in`` may stand with a media type and a sort; the file's limit is not kept beside it.
+
+    Catches: ``in`` with a media type refused, its sort lost, or a limit stored that means
+    nothing.
 
     Args:
         tmp_path: pytest's per-test directory.
@@ -915,7 +934,7 @@ def test_in_definition_imports_with_its_media_type_and_the_default_sort_and_no_l
 
     stored = _definition(library_db, ID_A)
     assert stored is not None
-    assert (stored["sort"], stored["limit"]) == ({"field": "taken_at", "direction": "asc"}, None)
+    assert (stored["sort"], stored["limit"]) == ({"field": "random", "direction": None}, None)
     assert stored["categories"] == query["categories"]
 
 

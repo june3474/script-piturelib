@@ -1127,7 +1127,7 @@ def test_place_is_edited_as_the_other_categories() -> None:
 
 
 def test_every_offered_sort_field_gives_a_valid_definition() -> None:
-    """The five fields of PRD §7.8, each with the direction the model gives it, validate."""
+    """The six fields of PRD §7.8, each with the direction the model gives it, validate."""
     results = {}
     for field in smart_edit.SORT_FIELDS:
         edit = SmartEdit.new("A")
@@ -1137,6 +1137,7 @@ def test_every_offered_sort_field_gives_a_valid_definition() -> None:
     assert results == {
         "file_name": [],
         "path": [],
+        "rep_date": [],
         "added_at": [],
         "taken_at": [],
         "random": [],
@@ -1219,8 +1220,8 @@ def test_the_same_limit_changes_nothing() -> None:
     assert edit.set_limit(None) is False
 
 
-def test_path_in_disables_sort_and_limit_and_serializes_the_contract_defaults() -> None:
-    """An active ``in`` row writes default order/no limit despite the stored UI values."""
+def test_path_in_keeps_the_sort_and_disables_the_limit_and_writes_none() -> None:
+    """An active ``in`` row writes the user's sort and no limit despite the limit remembered."""
     edit = SmartEdit.from_query(
         "A", None, NEW_QUERY._replace(sort=Sort("file_name", "desc"), limit=250)
     )
@@ -1229,17 +1230,15 @@ def test_path_in_disables_sort_and_limit_and_serializes_the_contract_defaults() 
     edit.set_value("path", 0, "/사진/여행")
 
     assert edit.path_in_active() is True
-    assert (edit.sort_enabled(), edit.direction_enabled, edit.limit_enabled()) == (
-        False,
-        False,
-        False,
+    assert (edit.direction_enabled, edit.limit_enabled()) == (True, False)
+    assert edit.to_query() == _with("path", (Condition("items", "in", "/사진/여행"),))._replace(
+        sort=Sort("file_name", "desc")
     )
-    assert edit.to_query() == _with("path", (Condition("items", "in", "/사진/여행"),))
     assert (edit.sort_field, edit.sort_direction, edit.limit) == ("file_name", "desc", 250)
 
 
-def test_leaving_path_in_restores_the_users_remembered_sort_and_limit() -> None:
-    """Switching back to ``under`` must reveal the choices hidden while ``in`` was active."""
+def test_leaving_path_in_restores_the_remembered_limit_and_keeps_the_sort() -> None:
+    """Switching back to ``under`` must reveal the limit unused while ``in`` was active."""
     edit = SmartEdit.from_query("A", None, NEW_QUERY._replace(sort=Sort("path", "desc"), limit=17))
     edit.set_op("path", 0, "in")
     edit.set_value("path", 0, "/사진/여행")
@@ -1247,7 +1246,7 @@ def test_leaving_path_in_restores_the_users_remembered_sort_and_limit() -> None:
     assert edit.set_op("path", 0, "under") is True
 
     assert edit.path_in_active() is False
-    assert (edit.sort_enabled(), edit.direction_enabled, edit.limit_enabled()) == (True, True, True)
+    assert (edit.direction_enabled, edit.limit_enabled()) == (True, True)
     assert edit.to_query() == _with("path", (Condition("items", "under", "/사진/여행"),))._replace(
         sort=Sort("path", "desc"), limit=17
     )
@@ -1268,27 +1267,36 @@ def _path_in_edit() -> SmartEdit:
 
 
 @pytest.mark.parametrize(
-    "press",
+    ("press", "want"),
     [
-        lambda edit: edit.set_sort_field("random"),
-        lambda edit: edit.toggle_direction(),
-        lambda edit: edit.set_limit(5),
+        (lambda edit: edit.set_sort_field("random"), Sort("random", None)),
+        (lambda edit: edit.set_sort_field("path"), Sort("path", "desc")),
+        (lambda edit: edit.toggle_direction(), Sort("file_name", "asc")),
     ],
-    ids=["sort-field", "direction", "limit"],
+    ids=["random", "path", "direction"],
 )
-def test_sort_and_limit_edits_are_refused_while_path_in_is_active(
-    press: Callable[[SmartEdit], bool],
+def test_sort_edits_are_taken_while_path_in_is_active(
+    press: Callable[[SmartEdit], bool], want: Sort
 ) -> None:
-    """A disabled control changes nothing: the remembered choice comes back intact.
+    """The sort of an ``in`` album is edited and written like that of any other album.
 
     Args:
-        press: The sort or limit edit.
+        press: The sort edit.
+        want: The sort written after it.
     """
     edit = _path_in_edit()
 
-    assert press(edit) is False
+    assert press(edit) is True
+    assert edit.to_query().sort == want
+
+
+def test_limit_edits_are_refused_while_path_in_is_active() -> None:
+    """The disabled limit changes nothing: the remembered one comes back intact."""
+    edit = _path_in_edit()
+
+    assert edit.set_limit(5) is False
     edit.set_op("path", 0, "under")
-    assert (edit.sort_field, edit.sort_direction, edit.limit) == ("file_name", "desc", 250)
+    assert edit.limit == 250
 
 
 def test_other_edits_still_report_a_change_while_path_in_is_active() -> None:

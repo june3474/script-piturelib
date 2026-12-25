@@ -22,7 +22,7 @@ from __future__ import annotations
 import random
 import sqlite3
 import sys
-from typing import Callable, Dict, List, Mapping, Sequence, Tuple, cast
+from typing import Any, Callable, Dict, List, Mapping, MutableSequence, Sequence, Tuple, cast
 
 import fakekodi
 import pytest
@@ -48,6 +48,7 @@ from integration.library_builder import EVERY_FILE, add, record, smart_album
 
 ROOTS = ("/m/P",)
 PATH_ASC = Sort("path", "asc")
+TAKEN_ASC = Sort("taken_at", "asc")
 CATEGORIES = ("media", "date", "place", "folder", "album", "path")
 # The media type alone selects nothing (T227): "the images" also needs a condition every file meets.
 IMAGES = {"media": [Condition("media_type", "is", "image")], "folder": [EVERY_FILE]}
@@ -77,12 +78,15 @@ def _query(
     )
 
 
-def _path_in_query(folder: str, media_type: str | None = None) -> SmartQuery:
+def _path_in_query(
+    folder: str, media_type: str | None = None, sort: Sort = TAKEN_ASC
+) -> SmartQuery:
     """Build a valid definition for the items directly in one folder.
 
     Args:
         folder: The folder identity key.
         media_type: Optional ``image`` or ``video`` filter.
+        sort: The sort order.
 
     Returns:
         A path ``in`` definition with the optional independent media condition.
@@ -90,7 +94,7 @@ def _path_in_query(folder: str, media_type: str | None = None) -> SmartQuery:
     conditions: dict[str, list[Condition]] = {"path": [Condition("items", "in", folder)]}
     if media_type is not None:
         conditions["media"] = [Condition("media_type", "is", media_type)]
-    return _query(conditions, sort=Sort("taken_at", "asc"))
+    return _query(conditions, sort=sort)
 
 
 def _names(conn: sqlite3.Connection, ids: Sequence[int]) -> list[str]:
@@ -753,6 +757,25 @@ def _scanned(make_source: SourceBuilder, jpeg_bytes: JpegBuilder, *names: str) -
     return source
 
 
+def _box(
+    conn: sqlite3.Connection, make_source: SourceBuilder, taken: Mapping[str, str | None]
+) -> Source:
+    """Register a Source whose files are on the disk, each with its capture time.
+
+    Args:
+        conn: A library connection.
+        make_source: The Source builder.
+        taken: The capture time of each picture by relative path, ``None`` for none.
+
+    Returns:
+        The Source.
+    """
+    source = make_source({name: b"x" for name in taken})
+    root = str(source.local_dir)
+    add(conn, *(record(f"{root}/{name}", root, taken_at=at) for name, at in taken.items()))
+    return source
+
+
 FIVE = ("a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg")
 
 
@@ -880,6 +903,39 @@ def test_lookup_of_path_in_album_lists_folders_then_direct_pictures(
     ]
 
 
+def test_lookup_of_path_in_album_sorts_its_pictures_after_its_folders_by_name(
+    library_db: sqlite3.Connection, make_source: SourceBuilder, get: Get
+) -> None:
+    """Newest first: b, a, then c without a capture time; the folders stay first, 2 before 10.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        get: The request function.
+    """
+    source = _box(
+        library_db,
+        make_source,
+        {
+            "Box/a.jpg": "2022-01-01 00:00:00",
+            "Box/b.jpg": "2024-01-01 00:00:00",
+            "Box/c.jpg": None,
+            "Box/여행 10/new.jpg": "2025-01-01 00:00:00",
+            "Box/여행 2/old.jpg": "2020-01-01 00:00:00",
+        },
+    )
+    query = _path_in_query(f"{source.local_dir}/Box", sort=Sort("taken_at", "desc"))
+    album = smart_album(library_db, "Box", query)
+
+    assert [label for label, _ in get(f"/v1/albums?id={album}")] == [
+        "여행 2",
+        "여행 10",
+        "b.jpg",
+        "a.jpg",
+        "c.jpg",
+    ]
+
+
 # --- the limit after the validity check: the slideshow ----------------------------------------
 
 
@@ -965,7 +1021,7 @@ def test_path_in_album_slideshow_recurses_then_applies_media_and_video_setting(
         mp4_bytes: The MP4 builder.
         media_type: Album media filter.
         exclude_videos: The slideshow setting.
-        expected: File names in recursive path order.
+        expected: File names by capture time, equal or missing ones in path order.
         left_out: Accessible clips removed by the slideshow setting.
     """
     source = make_source(
@@ -983,6 +1039,84 @@ def test_path_in_album_slideshow_recurses_then_applies_media_and_video_setting(
     played = playlist.build_album(library_db, _root(source), album, exclude_videos)
 
     assert (_names(library_db, played.ids), played.videos_left_out) == (expected, left_out)
+
+
+# Pictures of a folder at three depths; the last one is beside the folder, not below it.
+DEEP: dict[str, str | None] = {
+    "Box/b.jpg": "2022-01-01 00:00:00",
+    "Box/여행/a.jpg": "2023-01-01 00:00:00",
+    "Box/여행/깊은 곳/d.jpg": None,
+    "Box/zoo/c.jpg": "2024-01-01 00:00:00",
+    "Box2/outside.jpg": "2021-01-01 00:00:00",
+}
+
+
+@pytest.mark.parametrize(
+    ("sort", "expected"),
+    [
+        pytest.param(
+            Sort("taken_at", "desc"), ["c.jpg", "a.jpg", "b.jpg", "d.jpg"], id="newest-first"
+        ),
+        pytest.param(TAKEN_ASC, ["b.jpg", "a.jpg", "c.jpg", "d.jpg"], id="oldest-first"),
+        pytest.param(
+            Sort("file_name", "desc"), ["d.jpg", "c.jpg", "b.jpg", "a.jpg"], id="name-descending"
+        ),
+    ],
+)
+def test_path_in_album_slideshow_sorts_the_pictures_of_every_depth_together(
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    sort: Sort,
+    expected: list[str],
+) -> None:
+    """One list in the album's sort, not folder by folder; no capture time goes last.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        sort: The album's sort.
+        expected: The file names in play order.
+    """
+    source = _box(library_db, make_source, DEEP)
+    query = _path_in_query(f"{source.local_dir}/Box", sort=sort)
+    album = smart_album(library_db, "Recursive", query)
+
+    played = playlist.build_album(library_db, _root(source), album, exclude_videos=False)
+
+    assert _names(library_db, played.ids) == expected
+
+
+class _Reversing(random.Random):
+    """A random source whose shuffle reverses, so a shuffled order is known."""
+
+    def shuffle(self, x: MutableSequence[Any], *args: object) -> None:
+        """Reverse the sequence in place.
+
+        Args:
+            x: The sequence.
+            *args: The ``random`` argument of Python 3.8 to 3.10, unused.
+        """
+        x.reverse()
+
+
+def test_path_in_album_slideshow_shuffles_the_pictures_of_every_depth(
+    library_db: sqlite3.Connection, make_source: SourceBuilder, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Random hands all pictures below the folder to the shuffle, in the order registered.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        monkeypatch: pytest's monkeypatch fixture.
+    """
+    source = _box(library_db, make_source, DEEP)
+    query = _path_in_query(f"{source.local_dir}/Box", sort=Sort("random", None))
+    album = smart_album(library_db, "Shuffled", query)
+    monkeypatch.setattr(albums, "_RNG", _Reversing())
+
+    played = playlist.build_album(library_db, _root(source), album, exclude_videos=False)
+
+    assert _names(library_db, played.ids) == ["c.jpg", "d.jpg", "a.jpg", "b.jpg"]
 
 
 # --- standard albums with smart members -------------------------------------------------------

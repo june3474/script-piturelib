@@ -389,30 +389,34 @@ def _in_query(sort: Sort, limit: int | None) -> SmartQuery:
     return query._replace(categories=tuple(categories), sort=sort, limit=limit)
 
 
-def test_in_definition_is_saved_with_the_default_sort_and_no_limit(
-    library_db: sqlite3.Connection,
+@pytest.mark.parametrize(
+    "sort", [Sort("random", None), Sort("file_name", "desc")], ids=["random", "file-name-desc"]
+)
+def test_in_definition_is_saved_with_its_sort_and_no_limit(
+    library_db: sqlite3.Connection, sort: Sort
 ) -> None:
-    """Sort and limit mean nothing beside ``in``: taken_at asc and no limit are stored.
+    """Only the limit means nothing beside ``in``: the sort is stored, the limit is not.
 
     Args:
         library_db: A library connection.
+        sort: The definition's sort.
     """
     _, album_id = _smart_album(library_db)
 
     with db.transaction(library_db):
-        smart.save_smart(library_db, album_id, _in_query(Sort("random", None), 25))
+        smart.save_smart(library_db, album_id, _in_query(sort, 25))
 
     assert library_db.execute(
         "SELECT sort_field, sort_dir, limit_count FROM smart_album WHERE album_id = ?",
         (album_id,),
-    ).fetchone() == ("taken_at", "asc", None)
-    assert smart.load_smart(library_db, album_id) == _in_query(Sort("taken_at", "asc"), None)
+    ).fetchone() == (sort.field, sort.direction, None)
+    assert smart.load_smart(library_db, album_id) == _in_query(sort, None)
 
 
-def test_in_definition_reads_with_the_default_sort_and_no_limit_whatever_is_stored(
+def test_in_definition_reads_with_the_stored_sort_and_no_limit_whatever_is_stored(
     library_db: sqlite3.Connection,
 ) -> None:
-    """Reading ignores a stored sort and limit beside ``in``.
+    """Reading ignores a stored limit beside ``in``, not the stored sort.
 
     Args:
         library_db: A library connection.
@@ -426,11 +430,11 @@ def test_in_definition_reads_with_the_default_sort_and_no_limit_whatever_is_stor
             (album_id,),
         )
 
-    assert smart.load_smart(library_db, album_id) == _in_query(Sort("taken_at", "asc"), None)
+    assert smart.load_smart(library_db, album_id) == _in_query(Sort("path", "desc"), None)
 
 
 def test_under_definition_keeps_its_sort_and_limit(library_db: sqlite3.Connection) -> None:
-    """Only ``in`` drops them: ``under`` combines and sorts like any other condition.
+    """Only ``in`` drops a limit: ``under`` combines and is cut like any other condition.
 
     Args:
         library_db: A library connection.
@@ -1847,6 +1851,52 @@ def test_smart_ids_applies_each_sort_direction_null_last_and_path_ties(
     )
 
     assert result == [ids[f"{ROOT}/{relative}"] for relative in expected]
+
+
+@pytest.mark.parametrize(
+    ("direction", "expected"),
+    [
+        pytest.param("asc", ["d.jpg", "나.jpg", "a.jpg", "b.jpg"], id="asc"),
+        pytest.param("desc", ["a.jpg", "b.jpg", "나.jpg", "d.jpg"], id="desc"),
+    ],
+)
+def test_smart_ids_sorts_by_the_representative_date_with_path_ties(
+    library_db: sqlite3.Connection, direction: str, expected: list[str]
+) -> None:
+    """``rep_date`` orders by the taken, file or added time that represents each picture.
+
+    a and b (a tie, a first both ways) by the capture time, d by its file time, 나 by the time it
+    was added. Catches: ordering by ``taken_at`` (나 and d last) or by ``added_at`` (d newest).
+
+    Args:
+        library_db: A library connection.
+        direction: The sort direction.
+        expected: File names in album order.
+    """
+    taken = "2024-01-05 00:00:00"
+    ids = library_builder.add(
+        library_db,
+        library_builder.record(f"{ROOT}/b.jpg", added_at="2024-02-01 00:00:00", taken_at=taken),
+        library_builder.record(f"{ROOT}/a.jpg", added_at="2024-02-02 00:00:00", taken_at=taken),
+        library_builder.record(f"{ROOT}/나.jpg", added_at="2024-01-03 00:00:00", taken_at=None),
+        library_builder.record(
+            f"{ROOT}/d.jpg",
+            added_at="2024-03-01 00:00:00",
+            taken_at=None,
+            file_mtime="2023-12-01T12:00:00Z",
+        ),
+    )
+
+    result = smart.smart_ids(
+        library_db,
+        [ROOT],
+        _every_file_query(Sort("rep_date", direction)),
+        {},
+        today="2024-05-10",
+        rng=random.Random(1),
+    )
+
+    assert result == [ids[f"{ROOT}/{name}"] for name in expected]
 
 
 def test_random_sort_is_a_permutation_and_uses_the_callers_rng(

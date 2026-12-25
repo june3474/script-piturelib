@@ -53,7 +53,7 @@ rule; the window shows the model and turns presses into its calls.
   "are in" not alone in its own OK dialog) and focuses the name, the album row concerned or the
   first failing control as shown (an "are in" row's operator; ``SmartEdit.check_target``: blank
   rows are left out of the checked definition, the focus finds the row where it is shown). The
-  sort and limit controls are disabled while an "are in" row exists. A definition without
+  limit control is disabled while an "are in" row exists. A definition without
   conditions (a new album, or a media choice alone) is told in an OK dialog, as the standard
   manager tells an album without members (T188), and focuses the date category's ``+``, whatever
   "Delete empty albums automatically" says. A success opens the result window (``check_window``),
@@ -195,6 +195,8 @@ _SORT = 30335
 _SORT_NAMES = {
     "file_name": 30336,
     "path": 30337,
+    # "Date", the name of the same date as a condition field (``_FIELD_NAMES``).
+    "rep_date": 30363,
     "added_at": 30333,
     "taken_at": 30332,
     "random": 30338,
@@ -838,7 +840,11 @@ class SmartManagerWindow(window.Dialog):
         return self._albums.names.get(text, text)
 
     def _paint_sort(self) -> None:
-        """Show the sort field, its direction and the limit."""
+        """Show the sort field, its direction and the limit.
+
+        The sort field is never disabled: the sort orders the pictures of every album, an
+        "are in" one included.
+        """
         model = self._model
         self._painter.label(SORT_FIELD, ui.tr(_SORT_NAMES[model.sort_field]))
         direction = model.sort_direction
@@ -847,7 +853,6 @@ class SmartManagerWindow(window.Dialog):
         )
         self._painter.enabled(SORT_DIRECTION, model.direction_enabled)
         self._painter.label(LIMIT, ui.tr(_NO_LIMIT) if model.limit is None else str(model.limit))
-        self._painter.enabled(SORT_FIELD, model.sort_enabled())
         self._painter.enabled(LIMIT, model.limit_enabled())
 
     def _show_poster(self) -> None:

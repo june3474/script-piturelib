@@ -613,6 +613,7 @@ def test_smart_definition_defaults_to_taken_at_ascending(conn: sqlite3.Connectio
         {"sort_field": "random", "sort_dir": "asc"},
         {"sort_field": "taken_at", "sort_dir": None},
         {"sort_field": "path", "sort_dir": "up"},
+        {"sort_field": "rep_date", "sort_dir": None},
     ],
 )
 def test_smart_album_checks_reject(conn: sqlite3.Connection, columns: dict[str, object]) -> None:
@@ -635,6 +636,7 @@ def test_smart_album_checks_reject(conn: sqlite3.Connection, columns: dict[str, 
         {"sort_field": "random", "sort_dir": None},
         {"sort_field": "file_name", "sort_dir": "desc"},
         {"sort_field": "added_at", "sort_dir": "asc"},
+        {"sort_field": "rep_date", "sort_dir": "desc"},  # schema version 7
     ],
 )
 def test_smart_album_checks_accept(conn: sqlite3.Connection, columns: dict[str, object]) -> None:
