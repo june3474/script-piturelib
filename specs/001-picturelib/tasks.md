@@ -2334,6 +2334,9 @@ Path 범주를 더한다(시안 `docs/drafts/path.pdf`). Path 조건은 T260–T
   계약 external-lookup §1). 날짜는 촬영 시각이 아니라 대표 날짜다. 테스트가 먼저다(tdd-agent). 실기 확인(quickstart Q30)은 남아 있다.
 - [X] T273 [US5] 스마트 앨범 정렬에 "날짜"(대표 날짜, `rep_date`)를 "등록 시각" 위에 더한다(2026-12-25 사용자 요청, PRD §7.8, 계약
   smart-album-query §5). `smart_album.sort_field`의 CHECK를 바꾸는 스키마 버전 7 마이그레이션이 필요하다. 테스트가 먼저다(tdd-agent).
+- [X] T274 [US2] 외부 목록의 비디오 항목에서 사진 정보(`InfoTagPicture`)를 뺀다(2026-12-25 사용자 요청, research R12 addendum,
+  계약 external-lookup §4, 문서 버전 1.3.1). 태그가 있으면 Kodi가 촬영 시각이 있는 클립을 그림으로 판정해 재생하지 못한다.
+  테스트가 먼저다(tdd-agent). 실기 확인 완료(Claude, 임시 프로필, 수정 전후 비교).
 
 ---
 

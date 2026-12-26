@@ -603,6 +603,29 @@ NFS, SFTP, WebDAV는 서버가 없어 미확인으로 둔다(사용자, 검증 �
 - **Rationale**: `ListItem.h`(20.5)에 `getPictureInfoTag()`가 있고 `setInfo`는 v20에서 일부 폐기되었다. 스킨 위젯은
   경로 문자열이 바뀌어야 다시 읽으므로 속성 값을 경로에 붙이는 방식이 일반적이다.
 
+### R12 addendum (2026-12-25, tasks T274): 비디오 항목에는 그림 정보 태그를 넣지 않는다
+
+- **증상.** 촬영 시각이 있는 MP4/MOV가 외부 목록(`/v1/`)에서 기본 아이콘 `DefaultPicture.png`를 받고, Pictures 창에서
+  선택하면 재생되지 않고 슬라이드쇼의 그림으로 열려 `Error loading the current image`가 되풀이된다.
+- **원인(Kodi 21.3 소스).** `ListItem::getPictureInfoTag`는 `CFileItem::GetPictureInfoTag`로 태그를 만든다. 태그가 있으면
+  `CFileItem::IsVideo`는 false(mimetype이 `video/`거나 비디오 정보 태그가 있는 경우 제외), `IsPicture`는 true다. 이 판정을
+  `FillInDefaultIcon`, `CGUIWindowPictures::OnPlayMedia`, `CGUIWindowSlideShow::PlayVideo`가 쓴다. `lookup/items.picture_item`이
+  비디오에도 `taken_at`을 넘겨 `kodi/plugin._set_picture_info`가 태그를 만들었다. 촬영 시각이 없는 클립은 태그가 없어
+  정상이었다. 내부 슬라이드쇼 목록은 태그를 넣지 않아 해당하지 않는다.
+- **결정.** `InfoTagPicture`의 해상도와 촬영 시각은 이미지에만 넣는다. 비디오의 촬영 시각은 `picturelib.taken_at` 속성에
+  남는다. 태그를 두고 mimetype을 `video/*`로 지정하는 방법은 `IsPicture`가 계속 true라 `CPictureThumbLoader`가 클립을
+  그림으로 다루므로 택하지 않았다.
+- **시험.** 계약 시험이 비디오 항목에 태그가 없음을 확인한다. 가짜 `ListItem`은 `getPictureInfoTag()`를 부르면 태그가
+  생기므로, 만들지 않고 확인하는 `fake_has_picture_info`를 더했다.
+- **실기 확인(2026-12-25, Kodi 21.3, 임시 프로필, 합성 `a.jpg`·`dated.mp4`(creation_time 있음)·`undated.mp4`, `/v1/folders`로
+  연 Pictures 창).**
+
+  | 항목 | 수정 전 | 수정 후 |
+  |---|---|---|
+  | `dated.mp4`의 `icon` | `DefaultPicture.png` | `DefaultVideo.png` |
+  | `dated.mp4` 선택 | picture 플레이어, 슬라이드쇼 창, 이미지 읽기 오류 | video 플레이어, 전체 화면 영상 |
+  | `undated.mp4` | `DefaultVideo.png`, 영상 재생 | 같음 |
+
 ## R13. 재귀 슬라이드쇼 실행
 
 - **Decision**(PoC로 확인): 최종 목록의 사진 ID를 순서대로 `addon_data/slideshow/<토큰>.json`에 쓰고, 내부 플러그인 경로

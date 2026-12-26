@@ -9,12 +9,14 @@
   path is the picture's access path now, built from the current Source root, with credentials
   removed (PRD §7.2, §9.4). Every lookup query is filtered by the current Source roots, so a row's
   root is always one of them. Images use their own path as ``thumb``, ``poster`` and ``fanart``;
-  video clips have no art. ``picturelib.date`` and ``picturelib.year`` give the representative
-  date (the valid ``taken_at``, else the earlier of the valid ``file_mtime`` in local time and
-  ``added_at``; PRD §7.2, T269) as ``YYYY-MM-DD`` and ``YYYY``. ``picturelib.folder1`` to
-  ``picturelib.folder5`` give the first five folder levels counted from the row's Source root
-  (``folder1`` is the root folder itself), as stored; all five are always set, ``""`` for a
-  level that does not exist, and deeper levels are not exposed.
+  video clips have no art. Only images carry the resolution and the time taken for
+  ``InfoTagPicture``: Kodi takes any item with a picture info tag for a picture and would open a
+  clip as a slide instead of playing it. ``picturelib.date`` and ``picturelib.year`` give the
+  representative date (the valid ``taken_at``, else the earlier of the valid ``file_mtime`` in
+  local time and ``added_at``; PRD §7.2, T269) as ``YYYY-MM-DD`` and ``YYYY``.
+  ``picturelib.folder1`` to ``picturelib.folder5`` give the first five folder levels counted from
+  the row's Source root (``folder1`` is the root folder itself), as stored; all five are always set,
+  ``""`` for a level that does not exist, and deeper levels are not exposed.
   Images and video clips carry the stored file size, if known, for Kodi's picture info window
   (T252), and the representative date with its time as the item's own date, for Kodi's sorts by
   size and by date; folder items have neither.
@@ -193,13 +195,17 @@ def picture_item(row: PictureRow, roots: Mapping[str, str]) -> Item:
         KeyError: If the row's Source root is not in ``roots`` (see :func:`picture_path`).
     """
     path = picture_path(row, roots)
+    is_image = row.media_type == "image"
     return Item(
         unicodedata.normalize("NFC", row.file_name),
         path,
-        art={"thumb": path, "poster": path, "fanart": path} if row.media_type == "image" else None,
+        art={"thumb": path, "poster": path, "fanart": path} if is_image else None,
         properties=_picture_properties(row),
-        resolution=_resolution(row),
-        taken_at=row.taken_at,
+        # Either value makes :mod:`..kodi.plugin` create the picture info tag, and with one Kodi no
+        # longer sees a video (``CFileItem::IsVideo``): it shows a clip as a slide, not plays it.
+        # So a clip gets neither; its time taken is still in ``picturelib.taken_at``.
+        resolution=_resolution(row) if is_image else None,
+        taken_at=row.taken_at if is_image else None,
         size=row.file_size,
         # Not ``taken_at``: every picture has a representative date, so Kodi can place each one.
         date=row.rep_date,

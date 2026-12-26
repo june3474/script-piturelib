@@ -3278,16 +3278,36 @@ def test_video_item_has_no_thumb(
         make_source: The Source builder.
         get: The request function.
     """
-    fields: Fields = {"taken_at": "2024-05-03 11:58:21", "width": 1920, "height": 1080}
-    source, _, _ = _library(library_db, make_source, {"trip/clip.mp4": fields})
+    source, _, _ = _library(library_db, make_source, {"trip/clip.mp4": {}})
 
     (video,) = get("/v1/lastfolders?name=trip").entries
 
     assert (video.label, video.url) == ("clip.mp4", f"{source.local_dir}/trip/clip.mp4")
     assert [video.item.getArt(kind) for kind in ("thumb", "poster", "fanart")] == [""] * 3
     assert _props(video.item)["picturelib.media_type"] == "video"
-    tag = video.item.getPictureInfoTag()
-    assert (tag.fake_resolution, tag.fake_datetime_taken) == ((1920, 1080), "2024-05-03T11:58:21")
+
+
+def test_video_item_has_no_picture_info_tag(
+    library_db: sqlite3.Connection, make_source: SourceBuilder, get: Get
+) -> None:
+    """A video clip gets no picture info tag, so Kodi plays it; ``taken_at`` stays a property.
+
+    Kodi takes an item with a picture info tag for a picture, not a video
+    (``CFileItem::IsVideo``): it would show the picture icon and open the clip as a slide.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        get: The request function.
+    """
+    # Both the size and the time taken: either one alone would create the tag.
+    fields: Fields = {"taken_at": "2024-05-03 11:58:21", "width": 1920, "height": 1080}
+    _library(library_db, make_source, {"trip/clip.mp4": fields})
+
+    (video,) = get("/v1/lastfolders?name=trip").entries
+
+    assert not video.item.fake_has_picture_info
+    assert _props(video.item)["picturelib.taken_at"] == "2024-05-03 11:58:21"
 
 
 def test_picture_and_video_items_carry_the_stored_file_size(

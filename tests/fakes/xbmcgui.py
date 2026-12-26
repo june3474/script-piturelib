@@ -640,6 +640,7 @@ class ListItem:
         self._properties: dict[str, str] = {}
         self._selected = False
         self._picture_tag: xbmc.InfoTagPicture | None = None
+        self.fake_has_picture_info = False
         self.fake_size = 0
         self.fake_date_time: str | None = None
 
@@ -767,12 +768,17 @@ class ListItem:
     def getPictureInfoTag(self) -> xbmc.InfoTagPicture:
         """Return the item's picture info (``xbmc.InfoTagPicture``), created on first use.
 
+        Once the tag exists, whatever it holds, Kodi takes the item for a picture, never a video
+        (``CFileItem::IsPicture``, ``CFileItem::IsVideo``). ``fake_has_picture_info`` tells whether
+        it exists: a test that a video item has none cannot call this method, which creates it.
+
         Returns:
             The same tag on every call.
         """
         self._gui_lock()
         if self._picture_tag is None:
             self._picture_tag = xbmc.InfoTagPicture()
+            self.fake_has_picture_info = True
         return self._picture_tag
 
     def setInfo(self, type: str, infoLabels: dict[str, str]) -> None:

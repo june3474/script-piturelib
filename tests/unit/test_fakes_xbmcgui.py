@@ -276,6 +276,17 @@ def test_picture_info_tag_keeps_values_across_calls() -> None:
     assert (tag.fake_resolution, tag.fake_datetime_taken) == ((4032, 3024), "2024-05-03T11:58:21")
 
 
+def test_picture_info_tag_exists_only_once_asked_for() -> None:
+    """As in Kodi, only ``getPictureInfoTag`` creates the tag; looking and a size do not."""
+    untouched, asked = xbmcgui.ListItem("a.mp4"), xbmcgui.ListItem("b.jpg")
+    untouched.setInfo("pictures", {"size": "1"})
+    asked.getPictureInfoTag()
+
+    # Read twice: the first look must not create what the second one sees.
+    looks = [(untouched.fake_has_picture_info, asked.fake_has_picture_info) for _ in range(2)]
+    assert looks == [(False, True)] * 2
+
+
 def test_list_item_size_is_zero_until_set() -> None:
     """A new item has Kodi's ``m_dwSize`` 0: the info window shows "0.00 B" (T252)."""
     assert xbmcgui.ListItem("a.jpg").fake_size == 0
