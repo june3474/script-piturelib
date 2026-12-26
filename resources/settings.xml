@@ -18,6 +18,7 @@
   Default of exclude_file_globs (PRD §7.3.3): keeps folder art and media-center artwork out of the
   library. A pattern without "/" must match the whole file name including the extension, so
   landscape and thumb need ".*"; "thumb*" would also skip a picture such as thumbnail.jpg.
+  "*-thumb.*" is Kodi's thumbnail of one file, such as clip-thumb.jpg beside clip.mp4.
   Default of exclude_path_globs (PRD §7.3.3): keeps thumbnail folders out of the library, at any
   depth. "thumb*" does not match a leading dot, so ".thumb*" covers hidden ones such as .thumbnails.
 -->
@@ -54,7 +55,7 @@
         </setting>
         <setting id="exclude_file_globs" type="string" label="30625" help="30675">
           <level>0</level>
-          <default>folder.jpg|landscape.*|thumb.*|poster*|fanart*</default>
+          <default>folder.jpg|landscape.*|thumb.*|*-thumb.*|poster*|fanart*</default>
           <constraints>
             <allowempty>true</allowempty>
           </constraints>

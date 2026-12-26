@@ -1,6 +1,6 @@
 # External Lookup Contract v1
 
-**Status**: Approved(2026-11-09, PRD §11.1; 2026-11-26 공개 전 개정, 아래 §6) | **Version**: 1.3.1 | **Date**: 2026-11-09, 2026-12-07 추가(1.1.0, 아래 §6), 2026-12-14 추가(1.2.0, 아래 §6), 2026-12-16 추가(1.3.0, 아래 §6), 2026-12-25 수정(1.3.1, 아래 §6)
+**Status**: Approved(2026-11-09, PRD §11.1; 2026-11-26 공개 전 개정, 아래 §6) | **Version**: 2.0.0 | **Date**: 2026-11-09, 2026-12-07 추가(1.1.0, 아래 §6), 2026-12-14 추가(1.2.0, 아래 §6), 2026-12-16 추가(1.3.0, 아래 §6), 2026-12-25 수정(1.3.1, 아래 §6), 2026-12-26 `/v2/`(2.0.0, 아래 §8)
 
 스킨과 다른 애드온이 PictureLib 사진·앨범을 Kodi 표준 디렉토리 목록으로 가져오는 공개 계약이다(PRD §7.10, 헌법 원칙 II).
 이 문서에 없는 경로, 속성, DB 구조는 계약이 아니다.
@@ -50,7 +50,7 @@
 | 경로 | 매개변수 | 결과 | 정렬 |
 |---|---|---|---|
 | `/v1/` | — | 아래 다섯 진입점 폴더 | 고정 순서 |
-| `/v1/albums` | — | 앨범 노드 폴더 7개(PRD §7.6.1). 장소가 숨겨지면 6개 | 고정 순서: All albums, System albums, User albums, Recently added albums, Random albums, Albums by years, Albums by places |
+| `/v1/albums` | — | 앨범 노드 폴더 7개(PRD §7.6.1, 장소가 숨겨지면 6개), 이어서 사용자 앨범의 앨범 폴더 전부(2026-12-26) | 노드는 고정 순서: All albums, System albums, User albums, Recently added albums, Random albums, Albums by years, Albums by places. 사용자 앨범은 이름 자연 정렬 |
 | `/v1/albums` | `id=system.all-albums` | 시스템 항목 전부, 이어서 사용자 앨범의 앨범 폴더 | 시스템 항목(아래 `system.system-albums`와 같은 순서), 사용자 앨범은 이름 자연 정렬 |
 | `/v1/albums` | `id=system.system-albums` | 시스템 항목(앨범 폴더와 노드 폴더) | 시스템 앨범(PRD §7.6 표 순서) 다음 Recently added albums, Random albums, Albums by years, Albums by places |
 | `/v1/albums` | `id=system.user-albums` | 사용자 앨범 폴더 | 이름 자연 정렬 |
@@ -96,7 +96,7 @@
 |---|---|
 | 없는 공개 ID, 없는 앨범 이름, 없는 폴더 경로, 범위 밖 `year`, 잘못된 `limit`·`offset`(노드 ID에서는 무시) | 성공한 빈 목록. Kodi 로그에 경고 |
 | `/v1/` 아래의 알 수 없는 경로 | 실패(`succeeded=False`) |
-| `/v2/` 등 지원하지 않는 버전 | 실패(`succeeded=False`) |
+| `/v3/` 등 지원하지 않는 버전 | 실패(`succeeded=False`) |
 | DB를 열 수 없음(다운그레이드, 손상) | 실패(`succeeded=False`)와 알림 1회 |
 
 ## 4. 항목
@@ -162,6 +162,10 @@ plugin://script.picturelib/v1/albums?id=system.recently-added&limit=20&reload=$I
 - **추가(2026-12-14, 사용자 요청)**: 사진 항목에 속성 `picturelib.date`(대표 날짜 `YYYY-MM-DD`)와 `picturelib.year`(그 연도)를, 이미지 항목에 아트 `poster`·`fanart`를, 폴더 항목에 아트 `fanart`를 더한다(모두 `thumb`와 같은 경로). 추가만이므로 `/v1/`을 유지하고 문서 버전을 1.2.0으로 올린다. `picturelib.added_at`도 지우려 했으나 이 절의 정책대로 `/v1/`에 남긴다(제거는 `/v2/`에서, 2026-12-14 사용자 결정). 같은 날 대표 날짜(PRD §7.2)가 촬영 시각이 없을 때 등록 시각 대신 유효한 파일 수정 시각과 등록 시각 중 이른 쪽을 쓰게 되어 `/v1/dates`의 연도와 대표 날짜 순서도 그에 따른다. 경로와 속성은 그대로이고 날짜의 정확도만 바뀌므로 `/v2/` 없이 1.x 안의 변경으로 본다(2026-12-14 사용자 결정, tasks T269).
 - **추가(2026-12-16, 사용자 요청)**: 사진 항목에 속성 `picturelib.folder1`–`picturelib.folder5`(Source 루트부터 센 폴더 단계)를 더한다. 추가만이므로 `/v1/`을 유지하고 문서 버전을 1.3.0으로 올린다.
 - **수정(2026-12-25, 버그 수정)**: 비디오 항목에서 사진 정보(`InfoTagPicture`)를 뺀다(tasks T274). 이 태그가 있으면 Kodi(21.3 `CFileItem::IsVideo`)가 비디오 클립을 그림으로 판정해, 기본 아이콘이 `DefaultPicture.png`가 되고 Pictures 창에서 재생하지 않고 슬라이드로 연다. 비디오의 촬영 시각은 `picturelib.taken_at` 속성에 그대로 있다. 경로와 속성이 그대로인 버그 수정이라 `/v1/`을 유지하고 문서 버전을 1.3.1로 올린다.
+- **`/v2/`(2026-12-26, 사용자 요청)**: 폴더 항목 아트의 의미가 "대표 사진의 경로"에서 "Kodi 폴더 썸네일 순서로 고른 그림"으로 바뀌므로 `/v2/`를 만들고 `picturelib.added_at`을 `/v2/`에서 뺀다(§8, tasks T275–T278). `/v1/`은 바꾸지 않는다. 문서 버전 2.0.0.
+- **추가(2026-12-26, 사용자 요청)**: `/v1/albums`와 `/v2/albums` 루트가 앨범 노드 뒤에 사용자 앨범 폴더를 모두
+  이어서 보인다(tasks T280). 경로·매개변수·속성은 그대로이고 항목이 늘 뿐이므로 `/v1/`에도 적용한다(사용자
+  결정). 루트에 노드만 있다고 가정한 소비자는 사용자 앨범 항목을 더 받는다. 문서 버전은 2.0.0 그대로다(공개 전).
 
 ## 7. 계약 테스트
 
@@ -173,3 +177,40 @@ plugin://script.picturelib/v1/albums?id=system.recently-added&limit=20&reload=$I
 - §3 표의 오류 응답.
 - 사진 항목 경로와 모든 속성에 자격 증명(`//...@`)이 없음.
 - 위치 설정이 꺼졌을 때 위치 속성과 `/v1/places`가 숨겨짐.
+
+## 8. v2 (2.0.0, 2026-12-26)
+
+- 기본 주소는 `plugin://script.picturelib/v2/`다. 경로, 매개변수, 오류와 빈 결과, 항목, 갱신 신호, 정렬 방법은 §1–§5의
+  `/v1/`과 같고 **아래 두 가지만 다르다**. `/v2/` 목록의 항목 주소는 모두 `/v2/`이고, `/v1/` 목록의 항목 주소는 `/v1/`이다.
+- 애드온 자신의 화면이 여는 목록도 `/v2/`다. `/v1/`은 그대로 제공한다(§6).
+
+### 8.1 사진 항목
+
+`picturelib.added_at` 속성이 없다. 나머지는 §4와 같다(비디오에는 아트가 없다).
+
+### 8.2 폴더 항목(`picturelib.kind=folder`)의 아트
+
+`/v2/folders`의 Source 루트와 하위 폴더, 경로 조건 "are in" 앨범 목록의 폴더 항목에 적용한다. `album`, `node`,
+`lastfolder`, `year`, `city`는 §4와 같다.
+
+`thumb`과 `poster`는 같은 값이며 다음 순서에서 처음 맞는 것이다.
+
+| 순서 | 조건 | 값 |
+|---|---|---|
+| 1 | 마지막 스캔이 그 폴더에서 `folder.jpg`를 보았다(이름의 대소문자 무시, 제외 패턴과 무관) | 그 파일의 접근 경로 |
+| 2 | 직접 사진이 4장 이상이고 Kodi 21 이상 | Kodi의 4장 모음(`image://picturefolder@…`) |
+| 3 | 직접 사진이 1–3장 | 자연 정렬로 첫 직접 사진의 접근 경로 |
+| 4 | 대표 사진이 있다(§4: 하위 폴더 포함, 비디오 제외) | 대표 사진의 접근 경로 |
+| 5 | 그 밖 | `thumb`, `poster` 생략 |
+
+- `fanart`는 대표 사진의 접근 경로이며 없으면 생략한다.
+- Kodi 설정 "Automatically generate thumbnails"(`pictures.generatethumbs`)가 꺼져 있으면 1–3을 건너뛴다.
+- "직접 사진"은 그 폴더에 바로 있는 등록된 이미지다(비디오 제외, 같은 파일은 한 번, 유효성 검사 전). `media` 매개변수와
+  무관하다.
+- 모든 경로에서 자격 증명을 뺀다. 모음 값의 형식은 Kodi의 것이며 계약이 아니다. 소비자는 아트 값을 그대로 그림으로 쓴다.
+- 모음은 Kodi가 폴더를 직접 읽어 무작위 4장으로 만든다. 그래서 라이브러리에서 제외한 그림도 들어갈 수 있다. 스캔이 그
+  폴더의 그림 파일이 바뀐 것을 알면 캐시를 지워 다시 만들게 한다.
+
+### 8.3 계약 테스트
+
+`tests/contract/test_external_lookup_v2.py`가 §8의 차이를 확인한다. `/v1/` 테스트는 그대로 둔다.

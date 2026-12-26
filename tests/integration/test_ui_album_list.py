@@ -75,7 +75,7 @@ SLIDESHOW = 12007
 FOLDER_PATH = "Container.FolderPath"
 # The URL OK opens for the system album at row 3 of the unfolded list, and the Pictures window's
 # Sources list (its root), where Back from it leads when Kodi loaded it into the same window.
-ALL_MEDIA = "plugin://script.picturelib/v1/albums?id=system.all-media"
+ALL_MEDIA = "plugin://script.picturelib/v2/albums?id=system.all-media"
 SOURCES = "sources://pictures/"
 # More waits than any finished run needs: a script still waiting then is stuck.
 MAX_WAITS = 1000
@@ -1566,7 +1566,7 @@ def test_ok_on_an_album_opens_it_while_the_other_group_is_folded(
     _open(kodi, *_choose(2))
 
     assert kodi.builtins == [
-        f"ActivateWindow(Pictures,plugin://script.picturelib/v1/albums?id={trip},return)"
+        f"ActivateWindow(Pictures,plugin://script.picturelib/v2/albums?id={trip},return)"
     ]
 
 
@@ -1695,7 +1695,7 @@ def test_keyboard_ok_on_the_user_heading_reached_with_the_cursor_folds_it_keepin
 def test_ok_on_an_album_opens_its_pictures_and_closes_the_list(
     kodi: fakekodi.State, library_db: sqlite3.Connection, make_source: SourceBuilder
 ) -> None:
-    """OK opens ``/v1/albums?id=`` in the Pictures window; the list closes so it shows.
+    """OK opens ``/v2/albums?id=`` in the Pictures window; the list closes so it shows.
 
     Args:
         kodi: The fake Kodi state.
@@ -1709,7 +1709,7 @@ def test_ok_on_an_album_opens_its_pictures_and_closes_the_list(
     _open(kodi, *UNFOLD_SYSTEM, _focus(14), fakekodi.click(common.ALBUMS_LIST))
 
     assert kodi.builtins == [
-        f"ActivateWindow(Pictures,plugin://script.picturelib/v1/albums?id={trip},return)"
+        f"ActivateWindow(Pictures,plugin://script.picturelib/v2/albums?id={trip},return)"
     ]
 
 
@@ -1729,7 +1729,7 @@ def test_ok_on_a_system_album_opens_it_by_its_system_id(
     _open(kodi, *UNFOLD_SYSTEM, _focus(3), fakekodi.click(common.ALBUMS_LIST))
 
     assert kodi.builtins == [
-        "ActivateWindow(Pictures,plugin://script.picturelib/v1/albums?id=system.all-media,return)"
+        "ActivateWindow(Pictures,plugin://script.picturelib/v2/albums?id=system.all-media,return)"
     ]
 
 
@@ -1919,8 +1919,8 @@ def test_a_second_album_opens_after_coming_back_from_the_first(
 
     assert len(kodi.windows) == 3
     assert kodi.builtins == [
-        f"ActivateWindow(Pictures,plugin://script.picturelib/v1/albums?id={trip},return)",
-        f"ActivateWindow(Pictures,plugin://script.picturelib/v1/albums?id={family},return)",
+        f"ActivateWindow(Pictures,plugin://script.picturelib/v2/albums?id={trip},return)",
+        f"ActivateWindow(Pictures,plugin://script.picturelib/v2/albums?id={family},return)",
     ]
 
 
@@ -2115,7 +2115,7 @@ def test_over_another_window_the_folder_path_is_never_read(
 # The System group, unfolded: 0 "System (12)", 1-5 the system albums, 6-12 the album nodes, 13
 # "User (n)", 14... the user albums. Without Albums by places, 12 is the "User (n)" heading.
 
-PLUGIN = "plugin://script.picturelib/v1/"
+PLUGIN = "plugin://script.picturelib/v2/"
 DATES = PLUGIN + "dates"
 DATES_2024 = PLUGIN + "dates?year=2024"
 
@@ -2263,13 +2263,13 @@ def test_node_rows_look_like_system_album_rows(kodi: fakekodi.State) -> None:
 @pytest.mark.parametrize(
     ("position", "url"),
     [
-        (6, "plugin://script.picturelib/v1/albums?id=system.all-albums"),
-        (7, "plugin://script.picturelib/v1/albums?id=system.system-albums"),
-        (8, "plugin://script.picturelib/v1/albums?id=system.user-albums"),
-        (9, "plugin://script.picturelib/v1/albums?id=system.recently-added-albums"),
-        (10, "plugin://script.picturelib/v1/albums?id=system.random-albums"),
-        (11, "plugin://script.picturelib/v1/albums?id=system.albums-by-years"),
-        (12, "plugin://script.picturelib/v1/albums?id=system.albums-by-places"),
+        (6, "plugin://script.picturelib/v2/albums?id=system.all-albums"),
+        (7, "plugin://script.picturelib/v2/albums?id=system.system-albums"),
+        (8, "plugin://script.picturelib/v2/albums?id=system.user-albums"),
+        (9, "plugin://script.picturelib/v2/albums?id=system.recently-added-albums"),
+        (10, "plugin://script.picturelib/v2/albums?id=system.random-albums"),
+        (11, "plugin://script.picturelib/v2/albums?id=system.albums-by-years"),
+        (12, "plugin://script.picturelib/v2/albums?id=system.albums-by-places"),
     ],
     ids=["all", "system", "user", "recent", "random", "years", "places"],
 )

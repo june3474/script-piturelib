@@ -630,3 +630,54 @@ def test_two_albums_sharing_a_folder_compute_each_pictures_sort_key_once(
 
     assert (first, second) == ([1, 2, 3], [9, 1, 2, 3])
     assert sorted(s for s in segment_calls if s.endswith(".jpg")) == ["1.jpg", "10.jpg", "2.jpg"]
+
+
+# --- folders of access paths and Kodi's picture of a folder (T276) --------------------------------
+
+
+@pytest.mark.parametrize(
+    ("path", "levels", "expected"),
+    [
+        ("/m/Trip/a.jpg", 1, "/m/Trip/"),
+        ("/m/Trip/2024/05/a.jpg", 3, "/m/Trip/"),
+        ("/a.jpg", 1, "/"),
+        ("smb://nas/사진/여행/a.jpg", 2, "smb://nas/사진/"),
+        ("smb://nas/pics//x//a.jpg", 2, "smb://nas/pics//"),
+        ("C:\\Pics\\Trip\\a.jpg", 1, "C:\\Pics\\Trip\\"),
+        ("C:/Pics/Trip/a.jpg", 2, "C:/Pics/"),
+    ],
+    ids=["direct", "deep", "root", "smb-cjk", "doubled", "backslash", "drive-slash"],
+)
+def test_folder_above_cuts_whole_segments_and_keeps_the_separator(
+    path: str, levels: int, expected: str
+) -> None:
+    """The folder ends with the path's own separator, its notation unchanged.
+
+    Args:
+        path: The file's path.
+        levels: How many segments to cut.
+        expected: The folder.
+    """
+    assert paths.folder_above(path, levels) == expected
+
+
+@pytest.mark.parametrize(
+    ("folder", "expected"),
+    [
+        ("/m/a b(1)/", "image://picturefolder@%2fm%2fa%20b(1)%2f/"),
+        ("smb://nas/사진/", "image://picturefolder@smb%3a%2f%2fnas%2f%ec%82%ac%ec%a7%84%2f/"),
+        ("/A-z_0.9!()/", "image://picturefolder@%2fA-z_0.9!()%2f/"),
+        ("/~'*+%&/", "image://picturefolder@%2f%7e%27%2a%2b%25%26%2f/"),
+        ("/😀/", "image://picturefolder@%2f%f0%9f%98%80%2f/"),
+        ("C:\\Pics\\", "image://picturefolder@C%3a%5cPics%5c/"),
+    ],
+    ids=["space", "smb-cjk", "kept", "encoded", "emoji", "backslash"],
+)
+def test_picturefolder_url_is_what_kodi_wraps(folder: str, expected: str) -> None:
+    """``CURL::Encode``: lower-case hex of each UTF-8 byte but letters, digits and ``-._!()``.
+
+    Args:
+        folder: The folder.
+        expected: The URL ``CTextureUtils::GetWrappedImageURL`` gives, by hand.
+    """
+    assert paths.picturefolder_url(folder) == expected

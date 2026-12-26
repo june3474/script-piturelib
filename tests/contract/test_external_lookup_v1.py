@@ -595,19 +595,20 @@ SYSTEM_NODES = [
 
 
 @pytest.mark.usefixtures("user_albums")
-def test_albums_root_lists_the_seven_album_nodes_in_fixed_order(
+def test_albums_root_lists_the_seven_album_nodes_then_the_user_albums_by_name(
     library_db: sqlite3.Connection, make_source: SourceBuilder, get: Get
 ) -> None:
-    """Each node counts what its list shows: albums, years or cities, never pictures.
+    """The nodes in fixed order, then every user album naturally by name; no system album.
 
-    All: nine system items and three user albums; System: five albums and four nodes.
+    Each node counts what its list shows: albums, years or cities, never pictures. All: nine
+    system items and three user albums; System: five albums and four nodes.
 
     Args:
         library_db: A library connection.
         make_source: The Source builder.
         get: The request function.
     """
-    _node_library(library_db, make_source)
+    ids = _node_library(library_db, make_source)
 
     listing = get("/v1/albums")
 
@@ -619,8 +620,94 @@ def test_albums_root_lists_the_seven_album_nodes_in_fixed_order(
         _node("Random albums", "system.random-albums", "3"),
         _node("Albums by years", "system.albums-by-years", "2"),
         _node("Albums by places", "system.albums-by-places", "2"),
+        # The user albums come after the nodes, so one request of the root shows them all.
+        _album("Album 2", ids["Album 2"], "standard", "7"),
+        _album("Album 10", ids["Album 10"], "standard", "7"),
+        _album("가족 여행", ids["가족 여행"], "standard", "7"),
     ]
-    assert [e.item.getArt("thumb") for e in listing.entries] == [""] * 7
+    # Nodes have no art; the user albums' art is checked in the next test.
+    assert [e.item.getArt("thumb") for e in listing.entries[:7]] == [""] * 7
+
+
+def test_albums_root_shows_standard_smart_and_empty_albums_as_the_user_albums_node_does(
+    library_db: sqlite3.Connection, make_source: SourceBuilder, get: Get
+) -> None:
+    """Saved albums of both types, by name, each with its URL, properties, count and poster.
+
+    Breaks if the root leaves out a type or an empty album, or orders or draws them its own way.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        get: The request function.
+    """
+    source, root, ids = _library(library_db, make_source, {"a.jpg": {}, "b.jpg": {}})
+    smart = smart_album(library_db, "Album 10", smart_query())
+    family = empty_standard_album(library_db, "가족 여행")
+    members = [_picture(root, ids, "b.jpg")]
+    two = albums.save_standard(library_db, None, "Album 2", None, members).public_id
+
+    listing = get("/v1/albums")
+
+    user = listing.entries[7:]
+    assert _shown(listing)[7:] == [
+        _album("Album 2", two, "standard", "1"),
+        _album("Album 10", smart, "smart", "2"),
+        _album("가족 여행", family, "standard", "0"),
+    ]
+    first, second = f"{source.local_dir}/a.jpg", f"{source.local_dir}/b.jpg"
+    art = [tuple(e.item.getArt(name) for name in ("thumb", "poster", "fanart")) for e in user]
+    assert art == [(second,) * 3, (first,) * 3, ("",) * 3]
+    assert _shown(listing)[7:] == _shown(get("/v1/albums?id=system.user-albums"))
+
+
+def test_albums_root_without_user_albums_lists_the_nodes_only(
+    library_db: sqlite3.Connection, make_source: SourceBuilder, get: Get
+) -> None:
+    """No user album: the seven nodes and nothing after them, no system album either.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        get: The request function.
+    """
+    _library(library_db, make_source, NODE_FILES)
+
+    assert _shown(get("/v1/albums")) == [
+        _node("All albums", "system.all-albums", "9"),
+        _node("System albums", "system.system-albums", "9"),
+        _node("User albums", "system.user-albums", "0"),
+        _node("Recently added albums", "system.recently-added-albums", "0"),
+        _node("Random albums", "system.random-albums", "0"),
+        _node("Albums by years", "system.albums-by-years", "2"),
+        _node("Albums by places", "system.albums-by-places", "2"),
+    ]
+
+
+@pytest.mark.parametrize("query", ["limit=1", "offset=5", "limit=abc"])
+@pytest.mark.usefixtures("user_albums")
+def test_albums_root_ignores_limit_and_offset(
+    library_db: sqlite3.Connection,
+    make_source: SourceBuilder,
+    get: Get,
+    kodi: fakekodi.State,
+    query: str,
+) -> None:
+    """The root is a list of folders alone: it has no pages, and no value of theirs is invalid.
+
+    Args:
+        library_db: A library connection.
+        make_source: The Source builder.
+        get: The request function.
+        kodi: The fake Kodi state.
+        query: The paging parameter.
+    """
+    _node_library(library_db, make_source)
+
+    labels = _labels(get(f"/v1/albums?{query}"))
+
+    assert (len(labels), labels[7:]) == (10, ["Album 2", "Album 10", "가족 여행"])
+    assert _warnings(kodi) == []
 
 
 @pytest.mark.parametrize(("enabled", "geocode"), LOCATION_MODES, ids=LOCATION_MODE_IDS)
@@ -633,7 +720,7 @@ def test_albums_root_and_system_items_leave_out_places_unless_places_are_shown(
     enabled: bool,
     geocode: bool,
 ) -> None:
-    """Places hidden (PRD §7.14): six nodes; System and All hold one node less.
+    """Places hidden (PRD §7.14): six nodes, then the user albums; System and All: one node less.
 
     Args:
         library_db: A library connection.
@@ -643,7 +730,7 @@ def test_albums_root_and_system_items_leave_out_places_unless_places_are_shown(
         enabled: ``location_enabled``.
         geocode: ``location_geocode``.
     """
-    _node_library(library_db, make_source)
+    ids = _node_library(library_db, make_source)
     _set_location(kodi, enabled, geocode)
 
     root = _shown(get("/v1/albums"))
@@ -656,6 +743,10 @@ def test_albums_root_and_system_items_leave_out_places_unless_places_are_shown(
         _node("Recently added albums", "system.recently-added-albums", "3"),
         _node("Random albums", "system.random-albums", "3"),
         _node("Albums by years", "system.albums-by-years", "2"),
+        # The user albums follow the last shown node: hiding places hides no album.
+        _album("Album 2", ids["Album 2"], "standard", "7"),
+        _album("Album 10", ids["Album 10"], "standard", "7"),
+        _album("가족 여행", ids["가족 여행"], "standard", "7"),
     ]
     assert system == SYSTEM_ALBUMS + SYSTEM_NODES[:3]
 
@@ -832,17 +923,17 @@ def test_list_beside_an_album_id_is_ignored(
 
 
 @pytest.mark.usefixtures("user_albums")
-def test_albums_root_nodes_open_albums_by_their_public_ids(
+def test_albums_root_items_open_albums_by_their_public_ids(
     library_db: sqlite3.Connection, make_source: SourceBuilder, get: Get
 ) -> None:
-    """Every node, Albums by years and by places included, is ``/v1/albums?id=<public id>``.
+    """Every node (by years and by places too) and user album is ``/v1/albums?id=<public id>``.
 
     Args:
         library_db: A library connection.
         make_source: The Source builder.
         get: The request function.
     """
-    _node_library(library_db, make_source)
+    ids = _node_library(library_db, make_source)
 
     listing = get("/v1/albums")
 
@@ -854,8 +945,12 @@ def test_albums_root_nodes_open_albums_by_their_public_ids(
         "plugin://script.picturelib/v1/albums?id=system.random-albums",
         "plugin://script.picturelib/v1/albums?id=system.albums-by-years",
         "plugin://script.picturelib/v1/albums?id=system.albums-by-places",
+        # The user albums after the nodes open by their UUIDs in the same way.
+        f"plugin://script.picturelib/v1/albums?id={ids['Album 2']}",
+        f"plugin://script.picturelib/v1/albums?id={ids['Album 10']}",
+        f"plugin://script.picturelib/v1/albums?id={ids['가족 여행']}",
     ]
-    assert [e.item.getProperty("picturelib.node") for e in listing.entries] == [""] * 7
+    assert [e.item.getProperty("picturelib.node") for e in listing.entries] == [""] * 10
 
 
 @pytest.mark.usefixtures("user_albums")
@@ -990,7 +1085,7 @@ def test_node_ids_ignore_every_other_parameter(
     ids=["all", "system", "unknown", "blank", "upper-case", "sql"],
 )
 @pytest.mark.usefixtures("user_albums")
-def test_list_parameter_is_gone_and_lists_the_node_root(
+def test_list_parameter_is_gone_and_lists_the_albums_root(
     library_db: sqlite3.Connection,
     make_source: SourceBuilder,
     get: Get,
@@ -1018,6 +1113,10 @@ def test_list_parameter_is_gone_and_lists_the_node_root(
         "Random albums",
         "Albums by years",
         "Albums by places",
+        # The root's user albums, whatever ``list`` says.
+        "Album 2",
+        "Album 10",
+        "가족 여행",
     ]
     assert found == _shown(get("/v1/albums"))
     assert _warnings(kodi) == []
@@ -2989,11 +3088,11 @@ def test_removing_the_outer_source_shows_the_inner_records_only(
         "/v1/nothing",
         "/v1/albums/extra",
         "/v1/folders/x?path=a",
-        "/v2/albums?id=system.random",
-        "/v2/",
+        "/v3/albums?id=system.random",
+        "/v3/",
         "/",
     ],
-    ids=["unknown", "too-deep", "too-deep-with-query", "v2", "v2-root", "no-version"],
+    ids=["unknown", "too-deep", "too-deep-with-query", "v3", "v3-root", "no-version"],
 )
 def test_unknown_route_or_version_fails(get: Get, url: str) -> None:
     """An unknown path below ``/v1/`` or another version ends with ``succeeded=False``.

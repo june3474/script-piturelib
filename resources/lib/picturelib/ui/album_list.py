@@ -22,7 +22,7 @@
   absolute path (:func:`~..kodi.window.media_path`), since Kodi does not resolve list item art
   in the add-on's media folder.
 - OK on an album closes the list, which would cover the Pictures window, and opens
-  ``/v1/albums?id=`` there. The script then follows that window: when the user backs out of it
+  ``/v2/albums?id=`` there. The script then follows that window: when the user backs out of it
   to the window that was under the list, the list opens again; if they leave it for another
   window (such as Home), or Kodi shuts down, the script ends. A picture or video shown full screen
   from it still counts as in it. If it never opens (the listing failed), the list opens again
@@ -53,7 +53,7 @@
   (``items.node_url``) in Pictures, even with no entries (the empty-album notice speaks of
   pictures). A node leads one level deeper than an album (album folders, years and cities hold
   pictures), so over Pictures it counts as open while Pictures shows any folder below
-  ``plugin://script.picturelib/v1/``, not only its URL; an album row keeps its exact rule.
+  ``plugin://script.picturelib/v2/``, not only its URL; an album row keeps its exact rule.
 """
 
 from __future__ import annotations
@@ -540,7 +540,7 @@ def _shows(url: str, node: bool) -> bool:
 
     Returns:
         Whether Pictures is active with ``Container.FolderPath`` at the URL (a trailing ``/``
-        aside), or for a node anywhere below ``plugin://script.picturelib/v1/``.
+        aside), or for a node anywhere below ``plugin://script.picturelib/v2/``.
     """
     if not window.is_active("pictures"):
         return False

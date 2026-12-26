@@ -43,8 +43,9 @@ LANGUAGE_DIR = REPO_ROOT / "resources" / "language"
 
 # PRD §7.3.3; case is ignored by default. Folder art and media-center artwork stay out of the
 # library (user decision 2026-12-24). ``landscape`` and ``thumb`` carry ``.*`` because a pattern
-# without ``/`` has to match the whole file name, extension included.
-DEFAULT_GLOBS = "folder.jpg|landscape.*|thumb.*|poster*|fanart*"
+# without ``/`` has to match the whole file name, extension included. ``*-thumb.*`` is Kodi's
+# thumbnail of one file, such as ``clip-thumb.jpg`` (user decision 2026-12-26, T279).
+DEFAULT_GLOBS = "folder.jpg|landscape.*|thumb.*|*-thumb.*|poster*|fanart*"
 
 # PRD §7.3.3: thumbnail folders stay out of the library (user decision 2026-12-24). The second
 # pattern is needed because ``thumb*`` does not match a hidden folder such as ``.thumbnails``.

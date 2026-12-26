@@ -90,7 +90,7 @@ A scan only adds or updates the record (the stored information) of each picture 
 
 Scans can also be narrowed with the settings for excluding video clips, file and path globs, excluded paths, and location information. Picture sources that use database-style paths such as `plugin://`, `upnp://`, `addons://`, and `videodb://` are not scanned.
 
-A file whose name matches a pattern in **Library → Exclude from scanning → File (glob)** is not scanned. The default is `folder.jpg|landscape.*|thumb.*|poster*|fanart*`, which keeps folder art and media-center artwork out of the library; whether letter case matters is set by the **Case sensitive** option. `poster*` and `fanart*` also match your own pictures whose names start with "poster" or "fanart"; remove those patterns if you want such pictures scanned.
+A file whose name matches a pattern in **Library → Exclude from scanning → File (glob)** is not scanned. The default is `folder.jpg|landscape.*|thumb.*|*-thumb.*|poster*|fanart*`, which keeps folder art, media-center artwork and per-file thumbnails such as `clip-thumb.jpg` out of the library; whether letter case matters is set by the **Case sensitive** option. `poster*` and `fanart*` also match your own pictures whose names start with "poster" or "fanart"; remove those patterns if you want such pictures scanned.
 
 A pattern in **Path (glob)** excludes a matching folder and everything below it. The default is `thumb*|.thumb*`, which keeps thumbnail folders out of the library: every folder whose name starts with "thumb" or ".thumb" is excluded, at any depth and, by default, in any letter case. The root folder of a picture source is never matched itself. If you keep your own pictures in such a folder, remove or change the pattern.
 
@@ -201,34 +201,36 @@ PictureLib's lookup paths start with this base address:
 plugin://script.picturelib
 ```
 
+The paths below start with `/v2/`. The `/v1/` paths of earlier releases still work, with the same rest of the path and the same parameters, and are kept for at least one more release. `/v1/` differs from `/v2/` in two ways: the picture of a folder item is always its representative picture, and picture items also carry the `picturelib.added_at` property.
+
 **Main paths (base address + rest of the path):**
 
 | Path | Result |
 |---|---|
-| `/v1/` | The Albums, Folders, Last folders, Dates, and Places entries (four if Places is hidden) |
-| `/v1/albums` | The seven album nodes (six if Places is hidden) |
-| `/v1/albums?id=<public-id>` | One album or album node. A smart album whose path condition is **are in** returns the same list as `/v1/folders?path=` (subfolders, then pictures), filtered by its media type |
-| `/v1/albums?name=<name>` | One user album, by its name |
-| `/v1/folders` | Picture sources and their folder hierarchy |
-| `/v1/lastfolders` | Pictures grouped by the name of their last folder, one folder per name |
-| `/v1/dates` | Pictures grouped by the year of their representative date, one folder per year |
-| `/v1/dates?year=<year>` | The pictures whose representative date falls in that year (a four-digit year, for example `year=2024`) |
-| `/v1/places` | Pictures grouped by city, one folder per city |
+| `/v2/` | The Albums, Folders, Last folders, Dates, and Places entries (four if Places is hidden) |
+| `/v2/albums` | The seven album nodes (six if Places is hidden), then all your user albums |
+| `/v2/albums?id=<public-id>` | One album or album node. A smart album whose path condition is **are in** returns the same list as `/v2/folders?path=` (subfolders, then pictures), filtered by its media type |
+| `/v2/albums?name=<name>` | One user album, by its name |
+| `/v2/folders` | Picture sources and their folder hierarchy |
+| `/v2/lastfolders` | Pictures grouped by the name of their last folder, one folder per name |
+| `/v2/dates` | Pictures grouped by the year of their representative date, one folder per year |
+| `/v2/dates?year=<year>` | The pictures whose representative date falls in that year (a four-digit year, for example `year=2024`) |
+| `/v2/places` | Pictures grouped by city, one folder per city |
 
 - **Parameters**
 
-  - **Common parameters:** Lists of pictures accept `limit` (how many items to return; 1–10000, default 10000) and `offset` (where to start; 0 or more, default 0). Lists that contain only folders or albums ignore them. In `/v1/folders?path=`, which mixes folders and pictures, they apply to the pictures only, and the folders are listed only when `offset` is omitted or `0`.
+  - **Common parameters:** Lists of pictures accept `limit` (how many items to return; 1–10000, default 10000) and `offset` (where to start; 0 or more, default 0). Lists that contain only folders or albums ignore them. In `/v2/folders?path=`, which mixes folders and pictures, they apply to the pictures only, and the folders are listed only when `offset` is omitted or `0`.
 
     ```text
     # The 20 most recently added pictures
-    plugin://script.picturelib/v1/albums?id=system.recently-added&limit=20
+    plugin://script.picturelib/v2/albums?id=system.recently-added&limit=20
 
     # 100 pictures from 2024, starting with the 101st
-    plugin://script.picturelib/v1/dates?year=2024&limit=100&offset=100
+    plugin://script.picturelib/v2/dates?year=2024&limit=100&offset=100
     ```
 
   - **Path-specific parameters:**
-    - **Albums (`/v1/albums`)** take `id` or `name` and return that album's list. Open system albums and album nodes by `id`, and user albums by `name` (a user album can also be opened by its `id`). If both are given, `id` is used and `name` is ignored.
+    - **Albums (`/v2/albums`)** take `id` or `name` and return that album's list. Open system albums and album nodes by `id`, and user albums by `name` (a user album can also be opened by its `id`). If both are given, `id` is used and `name` is ignored.
       - **Public IDs (`id=<public-id>`)**
         - System albums: `system.all-pictures`, `system.all-videos`, `system.all-media`,
           `system.recently-added`, `system.random`
@@ -236,49 +238,64 @@ plugin://script.picturelib
           `system.recently-added-albums`, `system.random-albums`, `system.albums-by-years`,
           `system.albums-by-places`
       - **User album names (`name=<name>`)**: the album's name as you typed it in the album manager. It is compared the way PictureLib compares album names: spaces at the start and end are ignored, upper and lower case are the same, and a Korean name typed in either Unicode form (NFC or NFD) matches. System albums and album nodes cannot be opened by name. If you rename an album, paths that use the old name stop matching, while its public ID does not change, so use `id` for a path that must survive a rename. If no user album matches, the list is empty and a warning is written to the log.
-    - **Folders (`/v1/folders`)** take `path` and return the immediate subfolders of that folder plus the pictures directly in it. They also take an optional `media` (`image` or `video`): the subfolders are always listed, but only that kind of file is, and the subfolder items carry the same `media`, so the lists below them are filtered too.
-    - `/v1/lastfolders` takes `name`, `/v1/dates` takes `year`, and `/v1/places` takes `country` and `city`; each returns the matching pictures.
+    - **Folders (`/v2/folders`)** take `path` and return the immediate subfolders of that folder plus the pictures directly in it. They also take an optional `media` (`image` or `video`): the subfolders are always listed, but only that kind of file is, and the subfolder items carry the same `media`, so the lists below them are filtered too.
+    - `/v2/lastfolders` takes `name`, `/v2/dates` takes `year`, and `/v2/places` takes `country` and `city`; each returns the matching pictures.
 
     ```text
     # Parameter values are URL-encoded as UTF-8.
 
     # A system album or an album node: by public ID
-    plugin://script.picturelib/v1/albums?id=system.recently-added
+    plugin://script.picturelib/v2/albums?id=system.recently-added
 
     # A user album named "Trip 2024": by name
-    plugin://script.picturelib/v1/albums?name=Trip%202024
+    plugin://script.picturelib/v2/albums?name=Trip%202024
 
     # The same album by its public ID (it does not change when the album is renamed)
-    plugin://script.picturelib/v1/albums?id=<public-id>
+    plugin://script.picturelib/v2/albums?id=<public-id>
 
     # The immediate subfolders of /home/user/Pictures/2024 and the pictures directly in it
-    # (For path, use the picturelib.folder_path value of a folder item in the /v1/folders list.)
-    plugin://script.picturelib/v1/folders?path=%2Fhome%2Fuser%2FPictures%2F2024
+    # (For path, use the picturelib.folder_path value of a folder item in the /v2/folders list.)
+    plugin://script.picturelib/v2/folders?path=%2Fhome%2Fuser%2FPictures%2F2024
 
     # The same, but with the subfolders and only the videos directly in the folder
-    plugin://script.picturelib/v1/folders?path=%2Fhome%2Fuser%2FPictures%2F2024&media=video
+    plugin://script.picturelib/v2/folders?path=%2Fhome%2Fuser%2FPictures%2F2024&media=video
 
     # Pictures whose last folder is named "여행" (Korean for "trip")
-    plugin://script.picturelib/v1/lastfolders?name=%EC%97%AC%ED%96%89
+    plugin://script.picturelib/v2/lastfolders?name=%EC%97%AC%ED%96%89
 
     # Pictures from 2024
-    plugin://script.picturelib/v1/dates?year=2024
+    plugin://script.picturelib/v2/dates?year=2024
 
     # Pictures taken in Seoul, South Korea
-    plugin://script.picturelib/v1/places?country=South%20Korea&city=Seoul
+    plugin://script.picturelib/v2/places?country=South%20Korea&city=Seoul
     ```
+
+**Pictures of folder items**
+
+In `/v2/folders`, and for the folder items of an **are in** smart album, `thumb` and `poster` follow the order Kodi uses for a regular picture folder. The first one that applies is used:
+
+1. The folder's own `folder.jpg` (upper or lower case), as the last scan saw it
+2. Kodi's composite of four pictures, if four or more pictures are directly in the folder (Kodi 21 or newer)
+3. The first picture by name, if one to three pictures are directly in the folder
+4. The representative picture, taken from the folder and its subfolders
+5. Otherwise, no picture
+
+- Steps 1–3 are skipped when Kodi's **Settings → Media → Pictures → Automatically generate thumbnails** is off.
+- `fanart` is always the representative picture.
+- A `folder.jpg` that you add or remove takes effect after the next scan.
+- Kodi reads the folder itself and picks the four pictures of a composite at random, so a picture that is excluded from the library can appear in it. When a scan finds that the picture files of a folder changed, PictureLib deletes the cached composite so that Kodi makes a new one. A folder list that is on screen during the scan keeps the old image until you leave it.
 
 ### 3-2. Refreshing skin widgets
 
 The value of the Home window property `PictureLib.LibraryVersion` changes whenever an album or the library changes. A skin can append this value to a widget path to make the list reload. PictureLib does not use the value of the `reload` parameter itself; Kodi reloads the list because the changed value makes the path different.
 
 ```text
-plugin://script.picturelib/v1/albums?id=system.recently-added&limit=20&reload=$INFO[Window(Home).Property(PictureLib.LibraryVersion)]
+plugin://script.picturelib/v2/albums?id=system.recently-added&limit=20&reload=$INFO[Window(Home).Property(PictureLib.LibraryVersion)]
 ```
 
 ### 3-3. Script actions
 
-Run an action with `RunScript(script.picturelib,action=<action>)`. Unlike the `/v1/` lookup paths above, these actions are not guaranteed to stay compatible between PictureLib versions.
+Run an action with `RunScript(script.picturelib,action=<action>)`. Unlike the lookup paths above, these actions are not guaranteed to stay compatible between PictureLib versions.
 
 | Action | What it does |
 |---|---|

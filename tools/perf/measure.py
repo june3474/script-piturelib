@@ -300,7 +300,8 @@ def _lookup_prd(fields: Mapping[str, str]) -> str:
         ``album list`` (``/v1/albums?id=system.all-albums``, whatever its ``limit``: a node
         lists all its folders), ``aggregation first response`` (with ``limit``), ``aggregation
         full completion`` (without), or ``-``. The plain ``/v1/albums`` lists the album nodes and
-        the other nodes a part of the albums, years or cities (PRD §7.6.1): ``-`` (T217a).
+        the user albums, and the other nodes a part of the albums, years or cities
+        (PRD §7.6.1): ``-`` (T217a).
     """
     route = fields.get("route", "")
     album_id = fields.get("id")

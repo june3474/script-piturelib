@@ -534,3 +534,83 @@ def test_window_is_active_of_a_window_the_fake_does_not_model_fails_loudly() -> 
     """A window name outside the fake's table raises instead of answering made up."""
     with pytest.raises(NotImplementedError, match="musicplaylist"):
         xbmc.getCondVisibility("Window.IsActive(musicplaylist)")
+
+
+# --- settings and cached textures (T276, T277) ----------------------------------------------------
+
+
+def _call(method: str, **params: object) -> dict[str, Any]:
+    """Send one JSON-RPC request.
+
+    Args:
+        method: The method.
+        **params: Its parameters.
+
+    Returns:
+        The decoded response.
+    """
+    request = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+    response: dict[str, Any] = json.loads(xbmc.executeJSONRPC(json.dumps(request)))
+    return response
+
+
+def _texture_ids(url: str) -> list[int]:
+    """List the cached textures Kodi finds for a URL.
+
+    Args:
+        url: The URL filtered on.
+
+    Returns:
+        Their IDs.
+    """
+    rule = {"field": "url", "operator": "is", "value": url}
+    return [
+        t["textureid"] for t in _call("Textures.GetTextures", filter=rule)["result"]["textures"]
+    ]
+
+
+def test_get_setting_value_answers_the_kodi_setting() -> None:
+    """``pictures.generatethumbs`` is on in a fresh Kodi; a test can turn it off."""
+    before = _call("Settings.GetSettingValue", setting="pictures.generatethumbs")["result"]
+    fakekodi.state.kodi_settings["pictures.generatethumbs"] = False
+    after = _call("Settings.GetSettingValue", setting="pictures.generatethumbs")["result"]
+
+    assert (before, after) == ({"value": True}, {"value": False})
+
+
+def test_get_setting_value_refuses_a_setting_that_does_not_exist() -> None:
+    """Kodi answers ``Invalid params.``."""
+    assert _call("Settings.GetSettingValue", setting="no.such")["error"]["code"] == -32602
+
+
+def test_get_textures_compares_the_url_as_sql_like_does() -> None:
+    """``is`` on a text field is ``LIKE``: ``%`` and ``_`` match other text, case is ignored."""
+    fakekodi.state.textures.update(
+        {3: "image://a%2fb/", 5: "image://A%2Fb/", 7: "image://a%2fxx2fb/"}
+    )
+    fakekodi.state.textures[9] = "image://other/"
+
+    assert _texture_ids("image://a%2fb/") == [3, 5, 7]
+    assert _texture_ids("image://a%2f%2fb/") == [7]
+    assert _texture_ids("image://none/") == []
+
+
+def test_get_textures_gives_the_properties_asked_for_with_the_id() -> None:
+    """The ID always comes; the URL only when it is asked for."""
+    fakekodi.state.textures[3] = "image://사진/"
+    rule = {"field": "url", "operator": "is", "value": "image://사진/"}
+
+    plain = _call("Textures.GetTextures", filter=rule)["result"]
+    asked = _call("Textures.GetTextures", properties=["url"], filter=rule)["result"]
+
+    assert plain == {"textures": [{"textureid": 3}]}
+    assert asked == {"textures": [{"textureid": 3, "url": "image://사진/"}]}
+
+
+def test_remove_texture_removes_it_and_refuses_an_unknown_id() -> None:
+    """The answer is ``"OK"``; an ID that is not there is ``Invalid params.``."""
+    fakekodi.state.textures.update({3: "image://a/", 4: "image://b/"})
+
+    assert _call("Textures.RemoveTexture", textureid=3)["result"] == "OK"
+    assert fakekodi.state.textures == {4: "image://b/"}
+    assert _call("Textures.RemoveTexture", textureid=3)["error"]["code"] == -32602

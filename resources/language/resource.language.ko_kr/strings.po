@@ -203,7 +203,7 @@ msgctxt "#30127"
 msgid "No longer excluded: {count}. Scan to add them."
 msgstr "제외 경로 {count}개를 해제했습니다. 다시 스캔하면 추가됩니다."
 
-#. Entry point folders of plugin://script.picturelib/v1/ (external lookup contract §2)
+#. Entry point folders of plugin://script.picturelib/v2/ (external lookup contract §2)
 msgctxt "#30128"
 msgid "Folders"
 msgstr "폴더"
@@ -226,7 +226,7 @@ msgctxt "#30134"
 msgid "Scanning a network source can take a long time."
 msgstr "네트워크 소스를 스캔하면 시간이 오래 걸릴 수 있습니다."
 
-#. Shown with the first list of plugin://script.picturelib/v1/ opened in a media window while a
+#. Shown with the first list of plugin://script.picturelib/v2/ opened in a media window while a
 #. network Source has pictures in the library (spec FR-057); at most once per Kodi session
 msgctxt "#30135"
 msgid "Lists with pictures from a network source can take a long time to open."
@@ -267,7 +267,7 @@ msgctxt "#30204"
 msgid "Random pictures"
 msgstr "무작위 사진"
 
-#. Entry point folder of plugin://script.picturelib/v1/ listing the albums
+#. Entry point folder of plugin://script.picturelib/v2/ listing the albums
 msgctxt "#30205"
 msgid "Albums"
 msgstr "앨범"
@@ -478,7 +478,8 @@ msgid "Deleted while you were editing: {names}"
 msgstr "편집하는 사이 삭제되어 빠진 항목: {names}"
 
 #. Album nodes (PRD §7.6.1, FR-058): built-in entries that list albums or folders, not pictures;
-#. shown in plugin://script.picturelib/v1/albums and in the album list's System group, in this order.
+#. shown in plugin://script.picturelib/v2/albums (the user albums follow them there) and in the
+#. album list's System group, in this order.
 #. The English names are the user's (2026-11-26)
 msgctxt "#30250"
 msgid "All albums"

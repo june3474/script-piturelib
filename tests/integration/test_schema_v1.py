@@ -177,7 +177,7 @@ def _indexed_columns(conn: sqlite3.Connection, table: str) -> set[tuple[str, ...
 
 
 def test_all_tables_exist(conn: sqlite3.Connection) -> None:
-    """Version 1 has exactly the eight tables of data-model §3.
+    """A new library has exactly the nine tables of data-model §3 (``folder_art`` by version 8).
 
     Args:
         conn: The library.
@@ -194,6 +194,7 @@ def test_all_tables_exist(conn: sqlite3.Connection) -> None:
         "smart_category",
         "smart_condition",
         "exclusion_path",
+        "folder_art",
         "write_job",
     }
 

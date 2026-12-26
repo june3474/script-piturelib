@@ -2832,6 +2832,45 @@ Kodi는 새로 발견한 애드온을 사용자 비활성 상태(`DisabledReason
 - **받아들인 부작용.** 이름이 `thumb`로 시작하는 사용자의 사진 폴더도 깊이와 관계없이 제외되고, 위 T270에 따라 그 아래의 기존 레코드는 정리와 자동 업데이트가 삭제한다. 파일 이름과 Source 루트 자체에는 대조하지 않는다.
 - **시험.** `tests/unit/test_exclusions.py::test_default_settings_exclude_thumbnail_folders`, `tests/unit/test_settings_xml.py`의 `DEFAULT_PATH_GLOBS`. 실기 확인은 하지 않았다.
 
+### R12 addendum (2026-12-26): `/v2/` 폴더 아트를 Kodi 폴더 썸네일 순서로 (tasks T275–T278)
+
+- **요청(사용자).** `/v2/folders`의 폴더 항목 `thumb`을 Kodi의 폴더 썸네일 생성·적용 순서에 맞춘다(계약 §8).
+- **Kodi 소스(21.3-Omega).**
+  - 순서는 `CPictureThumbLoader::ProcessFoldersAndArchives`: `folder.jpg` → 직접 그림 4장 이상이면
+    `image://picturefolder@<폴더>` → 1–3장이면 라벨순 첫 장 → 없으면 기본 폴더 아이콘. 사진 창의
+    `pictures.generatethumbs`가 켜져 있을 때만 돌고, 플러그인 항목에는 모음을 만들지 않는다.
+  - `CPictureFolderImageFileLoader`는 `folder.jpg`를 우선하지 않고, 1–3장도 타일로 만들고, 폴더를 직접 읽어 무작위 4장을
+    고른다. 특수 로더의 그림은 해시를 다시 확인하지 않아(`ShouldCheckForChanges`) 한 번 만든 모음은 바뀌지 않는다.
+  - Estuary의 IconWall, Shift, InfoWall, Wall 보기와 목록 옆 그림은 `poster`를 `thumb`보다 먼저 쓴다.
+  - 20.5에는 `picturefolder` 로더가 없다.
+- **결정(사용자, 2026-12-26).** 위 순서를 애드온이 나눠 적용하고 `thumb`·`poster`에 같이 넣는다. 4번째로 지금의 대표
+  사진을 둔다(연·월 폴더가 모두 기본 아이콘이 되지 않게). Source 루트에도 적용한다. Kodi 20은 모음 대신 대표 사진(자체
+  모음 생성은 PIL이 필요하고 확인할 환경이 없어 만들지 않는다, R1). 모음에 제외한 그림이 섞이는 것은 감수한다. 4장 판정은
+  라이브러리의 사진 수다. 비디오 아트는 넣지 않는다(21.3 Kodi가 `thumb`을 스스로 만든다).
+- **`folder.jpg`.** 기본 `exclude_file_globs`에 있어 레코드가 없으므로 스캔이 `folder_art`에 기록한다(조회 때 파일을 보지
+  않는다). 이름은 대소문자를 무시한다(SMB에서는 Kodi도 `Folder.jpg`를 찾는다).
+- **실기 확인(2026-12-26, Kodi 21.3, 새 프로필과 만든 그림).** 통과:
+  - `/v2/folders`에서 `folder.jpg`(그림 5장이 있어도), `Folder.JPG`, 4장 모음, 1–3장의 첫 사진, 하위 폴더만 있는 폴더의
+    대표 사진이 순서대로 나오고 `thumb`=`poster`, `fanart`=대표 사진. Wall 보기에서 모음이 4장 타일로 보인다.
+  - `Textures.GetTextures`가 준 모음 URL이 애드온이 만든 글자와 같다.
+  - 그림을 더하고 갱신 스캔을 하면 모음 캐시가 지워지고, 목록을 벗어난 뒤 또는 Kodi를 다시 띄운 뒤 열면 새 그림이 든
+    모음을 만든다. 스캔 동안 그 목록이 화면에 있으면 벗어날 때까지 옛 그림이 남는다(텍스처가 메모리에 있다).
+  - `/v2/` 사진 항목에는 `picturelib.added_at`이 없고 `/v1/`에는 있다. `/v1/` 폴더 항목은 대표 사진 그대로다.
+  - `pictures.generatethumbs`를 끄면 모든 폴더가 대표 사진이다. 로그에 애드온 경고가 없다.
+- **남은 것(고치지 않음).**
+  - `tools/perf/measure.py`는 `v1/` 경로만 분류해 애드온 화면의 `/v2/` 조회를 `-`로 적는다.
+  - 폴더의 그림 레코드가 변경을 볼 스캔보다 먼저 모두 지워지면 그 폴더의 모음 캐시가 남을 수 있다.
+  - 사라진 폴더의 `folder_art` 행은 지우지 않는다(조회에 쓰이지 않는다).
+
+### R20 addendum (2026-12-26): File (glob) 기본값에 `*-thumb.*`를 더한다 (tasks T279)
+
+- **결정(사용자, 2026-12-26).** 기본값을 `folder.jpg|landscape.*|thumb.*|*-thumb.*|poster*|fanart*`로 바꾼다. Kodi가 영상의
+  썸네일로 쓰는 `<이름>-thumb.jpg`·`.png`(`CFileItem::GetLocalArt`)가 사진으로 등록되지 않게 한다. `<이름>.tbn`은 그림
+  확장자가 아니라 원래 등록되지 않는다.
+- **받아들인 부작용.** 이름이 `-thumb`로 끝나는 사용자의 사진도 제외되고, T270에 따라 이미 등록된 레코드는 다음 정리와 자동
+  업데이트가 삭제한다(앨범 구성원에서도 빠진다. 파일은 지우지 않는다). 설정 값을 직접 바꾼 사용자에게는 새 기본값이 적용되지
+  않는다.
+
 ## 미해결 항목
 
 | 항목 | 상태 | 처리 |

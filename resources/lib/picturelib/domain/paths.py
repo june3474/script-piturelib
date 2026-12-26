@@ -5,6 +5,9 @@ paths in ``/`` form, one ``/`` per separator, no trailing separator, NFC. Contai
 per path segment. Sort keys follow research R7 so that a BINARY comparison of the stored keys is
 the natural order of spec FR-053. A network path is a URL-shaped one other than ``special://``
 (spec FR-057).
+
+:func:`picturefolder_url` is Kodi's art URL for its picture of a folder. It is built here because
+the lookup shows it and the scan deletes the cached one, and both must give the same text (T277).
 """
 
 from __future__ import annotations
@@ -21,6 +24,8 @@ _WINDOWS_BACKSLASH_ROOT = re.compile(r"[A-Za-z]:\\")
 _SEPARATOR_RUN = re.compile(r"/{2,}")
 _DIGITS = re.compile(r"[0-9]+")
 _SPECIAL = "special://"
+# ``CURL::Encode`` keeps ASCII letters, digits and these; every other byte becomes ``%xx``.
+_URL_SAFE = frozenset((string.ascii_letters + string.digits + "-._!()").encode("ascii"))
 _ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 
 _SEGMENT_SEPARATOR = "\x01"
@@ -225,6 +230,42 @@ def access_path(source_access_root: str, rel_path: str) -> str:
     if not source_access_root.endswith(separator):
         source_access_root += separator
     return source_access_root + rel_path.replace("/", separator)
+
+
+def folder_above(path: str, levels: int) -> str:
+    """Give the folder some levels above a file, in the notation of the file's path.
+
+    Args:
+        path: The file's access path, as :func:`access_path` builds it.
+        levels: How many segments to cut: 1 for the folder that holds the file.
+
+    Returns:
+        The folder, ending with the path's separator.
+    """
+    separator = "\\" if _WINDOWS_BACKSLASH_ROOT.match(path) else "/"
+    for _ in range(levels):
+        # A Source root may be written with doubled separators, which count as one.
+        path = path.rstrip(separator).rpartition(separator)[0] + separator
+    return path
+
+
+def picturefolder_url(folder: str) -> str:
+    """Give the art URL of Kodi's own picture of a folder, four of its pictures tiled.
+
+    The text ``CTextureUtils::GetWrappedImageURL(folder, "picturefolder")`` gives in Kodi 21:
+    Kodi's texture cache finds its picture by it. ``urllib``'s ``quote`` cannot build it: it
+    writes upper-case hex and keeps ``~``.
+
+    Args:
+        folder: The folder's path without credentials, ending with its separator.
+
+    Returns:
+        ``image://picturefolder@<encoded folder>/``.
+    """
+    encoded = "".join(
+        chr(byte) if byte in _URL_SAFE else f"%{byte:02x}" for byte in folder.encode("utf-8")
+    )
+    return f"image://picturefolder@{encoded}/"
 
 
 def _number_key(match: re.Match[str]) -> str:

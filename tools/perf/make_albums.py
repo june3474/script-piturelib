@@ -542,8 +542,8 @@ def lookup_urls(summary: Summary) -> list[str]:
 
     Returns:
         The album list (the All albums node, ``id=system.all-albums``: the plain ``/v1/albums``
-        lists the album nodes), then the top and the big album with ``limit=20``, then both
-        without.
+        lists the album nodes and the user albums), then the top and the big album with
+        ``limit=20``, then both without.
     """
     queries = (
         "albums?id=system.all-albums",

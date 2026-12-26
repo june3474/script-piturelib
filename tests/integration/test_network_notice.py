@@ -475,11 +475,13 @@ def _scanned_network_source(make_source: SourceBuilder, jpeg_bytes: JpegBuilder)
     return source
 
 
+@pytest.mark.parametrize("version", ["v1", "v2"])
 def test_first_list_in_a_media_window_notifies_and_is_still_served(
     kodi: fakekodi.State,
     make_source: SourceBuilder,
     jpeg_bytes: JpegBuilder,
     request_list: Requester,
+    version: str,
 ) -> None:
     """A network Source with records: the first list shows the browse notice and its item.
 
@@ -488,11 +490,12 @@ def test_first_list_in_a_media_window_notifies_and_is_still_served(
         make_source: The Source builder.
         jpeg_bytes: The JPEG builder.
         request_list: Invokes the plug-in.
+        version: The contract version.
     """
     _scanned_network_source(make_source, jpeg_bytes)
     _in_media_window(kodi)
 
-    assert request_list(ALL_MEDIA) == ([BROWSE_NOTICE], 1)
+    assert request_list(ALL_MEDIA.replace("v1", version)) == ([BROWSE_NOTICE], 1)
 
 
 def test_second_list_of_the_session_does_not_notify_again(
@@ -676,7 +679,7 @@ def test_records_of_a_network_source_no_longer_registered_do_not_notify(
 
 @pytest.mark.parametrize(
     "url",
-    ["/", "/v2/albums", "/internal/slideshow", "/v1/bogus"],
+    ["/", "/v3/albums", "/internal/slideshow", "/v1/bogus"],
     ids=["plugin-root", "unsupported-version", "internal", "unknown-v1-route"],
 )
 def test_requests_that_are_not_v1_lists_do_not_notify(

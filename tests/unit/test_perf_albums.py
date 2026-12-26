@@ -540,7 +540,7 @@ def test_printed_urls_carry_the_real_public_ids(
     """Breaks if a URL names the wrong album (top or big) or drops ``limit=20`` or the album list.
 
     The album list is the All albums node, ``id=system.all-albums``: the plain ``/v1/albums``
-    lists the album nodes (T217a).
+    lists the album nodes and the user albums, not the system albums (T217a).
     """
     out = tmp_path / "out"
 

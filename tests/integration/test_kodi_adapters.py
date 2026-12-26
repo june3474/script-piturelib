@@ -28,7 +28,18 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 from fakekodi import ProgressUpdate
-from picturelib.kodi import jsonrpc, log, monitor, plugin, session, settings, ui, vfs, window
+from picturelib.kodi import (
+    jsonrpc,
+    log,
+    monitor,
+    plugin,
+    session,
+    settings,
+    ui,
+    version,
+    vfs,
+    window,
+)
 from picturelib.library import scan as scan_module
 from unit.test_strings import parse_po
 
@@ -2694,3 +2705,103 @@ def test_media_path_is_the_absolute_path_of_a_file_in_the_addon_skin_media_folde
     repo = str(Path(__file__).resolve().parents[2])
 
     assert window.media_path("가족.png") == f"{repo}/resources/skins/Default/media/가족.png"
+
+
+# --- Kodi's settings, cached textures and version (T276, T277) ------------------------------------
+
+
+@pytest.mark.parametrize("value", [True, False])
+def test_setting_value_is_kodis(kodi: fakekodi.State, value: bool) -> None:
+    """The value of a Kodi setting, not of the add-on's.
+
+    Args:
+        kodi: The fake Kodi state.
+        value: The value set.
+    """
+    kodi.kodi_settings["pictures.generatethumbs"] = value
+
+    assert jsonrpc.get_setting_value("pictures.generatethumbs") is value
+
+
+def test_textures_of_a_url_are_those_with_exactly_that_url(kodi: fakekodi.State) -> None:
+    """Kodi compares with ``LIKE``, where the ``%`` of an encoded URL matches any text.
+
+    Args:
+        kodi: The fake Kodi state.
+    """
+    url = "image://picturefolder@%2fm%2fa%2f/"
+    kodi.textures.update(
+        {
+            1: url,
+            2: "image://picturefolder@%2fm%2fz%2fa%2f/",
+            3: "image://picturefolder@%2fm%2fA%2f/",
+        }
+    )
+
+    assert jsonrpc.get_texture_ids(url) == [1]
+
+
+def test_removed_texture_is_gone(kodi: fakekodi.State) -> None:
+    """Only the texture with the ID goes.
+
+    Args:
+        kodi: The fake Kodi state.
+    """
+    kodi.textures.update({1: "image://a/", 2: "image://b/"})
+
+    jsonrpc.remove_texture(1)
+
+    assert kodi.textures == {2: "image://b/"}
+
+
+@pytest.mark.parametrize(
+    ("method", "call"),
+    [
+        ("Settings.GetSettingValue", lambda: jsonrpc.get_setting_value("pictures.generatethumbs")),
+        ("Textures.GetTextures", lambda: jsonrpc.get_texture_ids("image://smb://u:pw@nas/a/")),
+        ("Textures.RemoveTexture", lambda: jsonrpc.remove_texture(1)),
+    ],
+    ids=["setting", "get", "remove"],
+)
+def test_a_refused_request_raises_without_credentials(
+    kodi: fakekodi.State, method: str, call: Callable[[], object]
+) -> None:
+    """Kodi's error becomes one exception that names the method.
+
+    Args:
+        kodi: The fake Kodi state.
+        method: The method that fails.
+        call: The adapter's call of it.
+    """
+    kodi.jsonrpc_errors.add(method)
+
+    with pytest.raises(jsonrpc.RequestFailed, match=method) as raised:
+        call()
+
+    assert "u:pw" not in str(raised.value)
+
+
+@pytest.mark.parametrize(
+    ("label", "expected"),
+    [
+        ("21.3 (21.3.0) Git:20251031-a1b2c3d4", 21),
+        ("20.5 (20.5.0) Git:20240303-f7d2fc2d", 20),
+        ("22.0-ALPHA1 (21.90.700) Git:x", 22),
+        ("", 20),
+        ("Busy", 20),
+    ],
+    ids=["21", "20", "alpha", "empty", "busy"],
+)
+def test_kodi_major_version_is_read_from_the_build_version(
+    kodi: fakekodi.State, label: str, expected: int
+) -> None:
+    """A label without a leading number counts as Kodi 20, the oldest supported.
+
+    Args:
+        kodi: The fake Kodi state.
+        label: ``System.BuildVersion``.
+        expected: The major version.
+    """
+    kodi.info_labels["System.BuildVersion"] = label
+
+    assert version.kodi_major() == expected

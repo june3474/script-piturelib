@@ -23,6 +23,9 @@ contracts/external-lookup.md §2 says what each path lists and how it sorts:
 - :func:`year_count` and :func:`city_count` count those folders with one query each, for the album
   nodes (no representative picked, no row per picture read into Python).
 
+:func:`direct_images` counts the images directly in each of several folders and picks the first,
+for the folder art of ``/v2/`` (external-lookup §8.2), in one query for all of them.
+
 Picture lists are IDs ordered by the stored sort keys (``path_sort``, ``rep_date``); ties fall
 back to ``path_sort`` (spec FR-053). Folder and group names are sorted
 in Python by the same natural keys (``domain.paths``) the stored columns hold. Every entry's
@@ -93,6 +96,20 @@ class City(NamedTuple):
     ambiguous: bool
 
 
+class DirectImages(NamedTuple):
+    """The images directly in a folder, videos and subfolders left out (external-lookup §8.2).
+
+    Attributes:
+        total: How many files.
+        first_id: The first one in natural path order.
+    """
+
+    total: int
+    first_id: int
+
+
+# The most values one statement binds: SQLite before 3.32 allows 999.
+_MAX_BOUND = 900
 # A grouping row: comparison key, shown value, picture ID, media type.
 _Row = Tuple[object, object, int, str]
 # The records that have a city (a city is only stored with its country).
@@ -237,6 +254,38 @@ def pictures_in(
         "path_sort",
         (low, high) if media_type is None else (low, high, media_type),
     )
+
+
+def direct_images(
+    conn: sqlite3.Connection, roots: Collection[str], folder_keys: Sequence[str]
+) -> dict[str, DirectImages]:
+    """Count the images directly in each folder and find the first one.
+
+    One statement serves up to :data:`_MAX_BOUND` folders, so a list of folders costs no query of
+    its own per folder.
+
+    Args:
+        conn: A library connection.
+        roots: The identity keys of the current Source roots.
+        folder_keys: The folders' identity keys, NFC.
+
+    Returns:
+        The images by folder key; folders without a direct image are left out.
+    """
+    representative.use_roots(conn, roots)
+    shown = representative.visible(conn)
+    found: dict[str, DirectImages] = {}
+    for start in range(0, len(folder_keys), _MAX_BOUND):
+        chunk = folder_keys[start : start + _MAX_BOUND]
+        marks = ", ".join("?" for _ in chunk)
+        # With a single min() SQLite takes the bare ``id`` from the row that has the minimum.
+        rows = conn.execute(
+            f"SELECT parent_key, count(*), id, min(path_sort) FROM picture WHERE {shown}"
+            f" AND media_type = 'image' AND parent_key IN ({marks}) GROUP BY parent_key",
+            tuple(chunk),
+        )
+        found.update((str(key), DirectImages(int(n), int(first))) for key, n, first, _ in rows)
+    return found
 
 
 def _grouped(rows: Iterable[_Row]) -> dict[object, Group]:

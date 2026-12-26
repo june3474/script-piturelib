@@ -244,15 +244,20 @@ def _user_albums(conn: sqlite3.Connection) -> list[str]:
 
 
 def _content(conn: sqlite3.Connection) -> list[str]:
-    """Dump the library without the write job queue, to compare its content.
+    """Dump the library's pictures and albums, to compare them.
+
+    The write job queue is left out, and what a scan saw of each folder's files (``folder_art``,
+    T275): the scan of a stopped update records that too, before anything is deleted.
 
     Args:
         conn: A library connection.
 
     Returns:
-        The statements that rebuild it, except those of ``write_job``.
+        The statements that rebuild it, except those of ``write_job`` and ``folder_art``.
     """
-    return [line for line in conn.iterdump() if "write_job" not in line]
+    return [
+        line for line in conn.iterdump() if "write_job" not in line and "folder_art" not in line
+    ]
 
 
 def _jobs(conn: sqlite3.Connection) -> list[tuple[object, object]]:
@@ -651,10 +656,10 @@ def test_without_any_source_the_records_of_removed_sources_are_still_deleted(
     assert _notifications(kodi) == ["Automatic update done: deleted 3 records"]
 
 
-def test_deleting_changes_the_library_version_once(
+def test_a_deleted_file_changes_the_library_version_with_the_scan_and_with_the_clean(
     kodi: fakekodi.State, make_source: SourceBuilder, jpeg_bytes: JpegBuilder, bumps: list[str]
 ) -> None:
-    """A run that only deleted signals one library change (the scan changed nothing).
+    """The scan sees that the folder's files changed (its art, T275); the clean deletes the record.
 
     Args:
         kodi: The fake Kodi state.
@@ -669,8 +674,8 @@ def test_deleting_changes_the_library_version_once(
 
     autoupdate.run()
 
-    assert len(bumps) == 1
-    assert session.get_home_property("PictureLib.LibraryVersion") == bumps[0]
+    assert len(bumps) == 2
+    assert session.get_home_property("PictureLib.LibraryVersion") == bumps[1]
 
 
 # --- empty roots (PRD §7.4.1, research R15 addendum note 8) -------------------------------------

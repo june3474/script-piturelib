@@ -851,10 +851,10 @@ UUID = "0b5e1c3a-8f2d-4c6e-9a7b-1d2e3f405162"
 def test_only_the_all_albums_node_is_the_album_list(line: str, group: str, prd: str) -> None:
     """``id=system.all-albums`` is the album list (T217a); other ``/v1/albums`` requests are not.
 
-    The node root and the other nodes list few folders, so measuring them as "album list" would
-    pass the stage-2 gate on the wrong, cheap list; they are no aggregation either. An album's
-    ``id`` stays an aggregation, as before. ``list`` is no parameter any more: an old ``list=all``
-    line is the node root and is not grouped apart.
+    The albums root and the other nodes leave out some or all of the albums, so measuring them as
+    "album list" would pass the stage-2 gate on the wrong list; they are no aggregation either.
+    An album's ``id`` stays an aggregation, as before. ``list`` is no parameter any more: an old
+    ``list=all`` line is the albums root and is not grouped apart.
 
     Args:
         line: The ``lookup.request`` fields after ``PERF lookup.request``, without ``ms``.

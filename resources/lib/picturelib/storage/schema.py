@@ -3,7 +3,8 @@
 Later versions are steps on top of it: version 2 adds ``smart_condition.joiner``, version 3
 ``picture.file_size``, version 4 the ``path`` category of ``smart_category``, version 5 the
 ``album_member`` indexes for deletions, version 6 the stored ``picture.rep_date`` its triggers
-fill, version 7 the ``rep_date`` sort of ``smart_album`` (data-model §7). The version 1
+fill, version 7 the ``rep_date`` sort of ``smart_album``, version 8 the ``folder_art`` table
+(data-model §7). The version 1
 ``rep_date`` below is a generated column; version 6 rebuilds ``picture`` with a stored
 ``rep_date`` in its place.
 
@@ -678,3 +679,21 @@ def add_rep_date_sort(conn: sqlite3.Connection) -> None:
         conn.execute(f"DROP TABLE temp.{name}_v6")
     for (trigger,) in triggers:
         conn.execute(trigger)
+
+
+def add_folder_art(conn: sqlite3.Connection) -> None:
+    """Add ``folder_art``: what the last scan saw of the picture files of each folder (T275).
+
+    Migration step 7 → 8. A folder's ``folder.jpg`` is left out of the library by the default file
+    patterns, and a lookup must not read the file system, so the scan records it here for the
+    folder art of ``/v2/`` (external-lookup §8.2), with a fingerprint of the folder's image files
+    that tells when Kodi's cached picture of the folder is out of date (T277). The table starts
+    empty and the next scan fills it. Runs inside the caller's transaction and does not commit.
+
+    Args:
+        conn: The connection holding the write lock.
+    """
+    conn.execute(
+        "CREATE TABLE folder_art (folder_key TEXT PRIMARY KEY, folder_jpg TEXT,"
+        " images TEXT NOT NULL)"
+    )

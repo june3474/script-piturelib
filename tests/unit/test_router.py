@@ -4,9 +4,10 @@ What the router owns:
 
 - Parsing ``plugin://script.picturelib/<version>/<route>?<query>``: query values are UTF-8
   percent-decoded, a repeated parameter keeps its first value, and a blank value is kept.
-- Dispatch by the first path segment: ``v1`` to the external lookup contract, ``internal`` to a
-  separate handler seam (the slideshow list of US4, tested in ``test_internal_slideshow.py``),
-  anything else (``v2``, unknown) ends the listing with ``succeeded=False`` (external-lookup §3).
+- Dispatch by the first path segment: ``v1`` and ``v2`` to the external lookup contract,
+  ``internal`` to a separate handler seam (the slideshow list of US4, tested in
+  ``test_internal_slideshow.py``),
+  anything else (``v3``, unknown) ends the listing with ``succeeded=False`` (external-lookup §3).
 - Spec FR-035: a value that could become SQL or a file path (public ID, folder path, name, country,
   city) reaches the repository and service functions only as a plain function argument; a value
   that must be a number (``year``, ``limit``, ``offset``) is checked first and, if malformed,
@@ -362,14 +363,14 @@ def test_blank_city_is_a_blank_value_not_a_missing_parameter(
 @pytest.mark.parametrize(
     "url",
     [
-        f"{BASE}/v2/albums?id=system.random",
-        f"{BASE}/v2/",
+        f"{BASE}/v3/albums?id=system.random",
+        f"{BASE}/v3/",
         f"{BASE}/V1/albums",
         f"{BASE}/v1/nothing",
         f"{BASE}/v1/albums/extra",
         f"{BASE}/v1//albums",
     ],
-    ids=["v2", "v2-root", "upper-case", "unknown", "too-deep", "empty-seg"],
+    ids=["v3", "v3-root", "upper-case", "unknown", "too-deep", "empty-seg"],
 )
 def test_unsupported_version_or_unknown_route_fails_without_reading_the_library(
     monkeypatch: pytest.MonkeyPatch, kodi: fakekodi.State, repo: list[Call], url: str
@@ -589,14 +590,14 @@ def test_plugin_root_logs_no_lookup_request_measurement(
 @pytest.mark.parametrize(
     "url",
     [
-        f"{BASE}/v2/albums",
+        f"{BASE}/v3/albums",
         f"{BASE}/foo",
         f"{BASE}/v1/nothing",
         f"{BASE}/internal/",
         f"{BASE}/v1/",
         f"{BASE}/v1/albums?id=system.random",
     ],
-    ids=["v2", "unknown-first", "unknown-v1", "internal", "v1-root", "v1-albums"],
+    ids=["v3", "unknown-first", "unknown-v1", "internal", "v1-root", "v1-albums"],
 )
 def test_paths_below_the_root_do_not_open_the_settings(
     monkeypatch: pytest.MonkeyPatch, kodi: fakekodi.State, repo: list[Call], url: str

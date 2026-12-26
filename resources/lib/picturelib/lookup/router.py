@@ -8,11 +8,12 @@
   ``succeeded=False``, so Kodi's Pictures window is not left waiting on the plugin while the modal
   dialog is open. The library is not opened, nothing is logged as a warning and no
   ``lookup.request`` is logged.
-- The URL's first path segment picks the handler in :data:`HANDLERS`: ``v1`` is the external
-  lookup contract (``lookup.v1``, which also shows the network Source notice of spec FR-057 for a
-  list opened in a media window, never for a skin widget on Home); ``internal`` is the internal
-  lists, which are not part of the contract (``lookup.internal``: the slideshow list of research
-  R13). Anything else, such as ``v2``, is unsupported and fails (external-lookup §3).
+- The URL's first path segment picks the handler in :data:`HANDLERS`: ``v1`` and ``v2``
+  are the external lookup contract (``lookup.v1`` answers both, T276; it also shows the network
+  Source notice of spec FR-057 for a list opened in a media window, never for a skin widget on
+  Home); ``internal`` is the internal lists, which are not part of the contract
+  (``lookup.internal``: the slideshow list of research R13). Anything else,
+  such as ``v3``, is unsupported and fails (external-lookup §3).
 - Query values are UTF-8 percent-decoded (a ``+`` is a space, a bad byte becomes U+FFFD); a repeated
   parameter keeps its first value; a blank value is kept.
 - The library is opened after the handler is known. If it cannot be opened, the error reaches
@@ -52,7 +53,11 @@ Handler = Callable[[db.Connection, Sequence[str], Mapping[str, str]], Optional[L
 """
 
 
-HANDLERS: dict[str, Handler] = {"v1": v1.handle, "internal": internal.handle}
+HANDLERS: dict[str, Handler] = {
+    "v1": v1.handle,
+    "v2": v1.handle_v2,
+    "internal": internal.handle,
+}
 _LOGGED_PARAMS = ("id", "path", "limit", "offset", "media", "reload")
 
 

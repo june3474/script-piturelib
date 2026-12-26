@@ -330,6 +330,23 @@ def get_by_key(conn: sqlite3.Connection, identity_key: str) -> list[StoredPictur
     return [_stored(row) for row in rows]
 
 
+def direct_image_paths(conn: sqlite3.Connection, folder_key: str) -> list[tuple[str, str]]:
+    """List where the images directly in a folder are, under every owning Source (T277).
+
+    Args:
+        conn: A library connection.
+        folder_key: The folder's identity key.
+
+    Returns:
+        ``(source_root, rel_path)`` of each record, those of Sources no longer defined included.
+    """
+    rows = conn.execute(
+        "SELECT source_root, rel_path FROM picture WHERE parent_key = ? AND media_type = 'image'",
+        (folder_key,),
+    )
+    return [(str(root), str(rel_path)) for root, rel_path in rows]
+
+
 def keys_under(conn: sqlite3.Connection, folder_key: str) -> dict[tuple[str, str], StoredPicture]:
     """Find the records below a folder, at any depth, by whole path segments (data-model §3).
 

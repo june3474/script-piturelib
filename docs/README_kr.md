@@ -102,7 +102,7 @@ PictureLib을 설치하거나 켠 직후(또는 Kodi가 시작할 때), [Addon u
 스캔하지 않습니다.
 
 파일 이름이 **라이브러리 → 스캔에서 제외 → 파일 (glob)**에 적힌 패턴과 일치하면 그 파일은 스캔하지 않습니다.
-기본값은 `folder.jpg|landscape.*|thumb.*|poster*|fanart*`로, 폴더 그림과 미디어 센터용 그림이 라이브러리에 등록되지 않게 합니다.
+기본값은 `folder.jpg|landscape.*|thumb.*|*-thumb.*|poster*|fanart*`로, 폴더 그림, 미디어 센터용 그림, `clip-thumb.jpg` 같은 파일별 썸네일이 라이브러리에 등록되지 않게 합니다.
 대소문자 구분은 **대소문자 구분** 옵션을 따릅니다. `poster*`와 `fanart*`는 이름이 "poster"나 "fanart"로 시작하는
 내 사진에도 맞으므로, 그런 사진을 스캔하려면 해당 패턴을 지우세요.
 
@@ -252,34 +252,36 @@ PictureLib의 조회 경로는 아래 기본 주소로 시작합니다.
 plugin://script.picturelib
 ```
 
+아래 경로는 `/v2/`로 시작합니다. 이전 릴리스의 `/v1/` 경로도 뒷부분과 인자가 같은 채로 그대로 동작하며, 최소 한 번의 릴리스 동안 더 유지합니다. `/v1/`이 `/v2/`와 다른 점은 두 가지입니다. 폴더 항목의 그림이 항상 대표 사진이고, 사진 항목에 `picturelib.added_at` 속성이 더 있습니다.
+
 **주요 경로(기본 주소 + 나머지 경로):**
 
 | 경로 | 결과 |
 |---|---|
-| `/v1/` | 앨범·폴더·직접 상위 폴더·날짜·장소 폴더(장소가 숨겨지면 넷) |
-| `/v1/albums` | 앨범 노드 7개(장소가 숨겨지면 6개) |
-| `/v1/albums?id=<public-id>` | 특정 앨범 또는 앨범 노드. 경로 조건이 **폴더 안에 있음(are in)**인 스마트 앨범은 `/v1/folders?path=`와 같은 목록(하위 폴더, 이어서 사진)을 미디어 유형으로 걸러 돌려줌 |
-| `/v1/albums?name=<name>` | 이름으로 연 사용자 앨범 하나 |
-| `/v1/folders` | 사진 소스 및 폴더 계층 |
-| `/v1/lastfolders` | 직접 상위 폴더 이름별로 묶은 사진(이름마다 폴더 하나) |
-| `/v1/dates` | 대표 날짜의 연도별로 묶은 사진(연도마다 폴더 하나) |
-| `/v1/dates?year=<year>` | 대표 날짜가 그해인 사진(네 자리 연도, 예: `year=2024`) |
-| `/v1/places` | 도시별로 묶은 사진(도시마다 폴더 하나) |
+| `/v2/` | 앨범·폴더·직접 상위 폴더·날짜·장소 폴더(장소가 숨겨지면 넷) |
+| `/v2/albums` | 앨범 노드 7개(장소가 숨겨지면 6개), 이어서 사용자 앨범 전부 |
+| `/v2/albums?id=<public-id>` | 특정 앨범 또는 앨범 노드. 경로 조건이 **폴더 안에 있음(are in)**인 스마트 앨범은 `/v2/folders?path=`와 같은 목록(하위 폴더, 이어서 사진)을 미디어 유형으로 걸러 돌려줌 |
+| `/v2/albums?name=<name>` | 이름으로 연 사용자 앨범 하나 |
+| `/v2/folders` | 사진 소스 및 폴더 계층 |
+| `/v2/lastfolders` | 직접 상위 폴더 이름별로 묶은 사진(이름마다 폴더 하나) |
+| `/v2/dates` | 대표 날짜의 연도별로 묶은 사진(연도마다 폴더 하나) |
+| `/v2/dates?year=<year>` | 대표 날짜가 그해인 사진(네 자리 연도, 예: `year=2024`) |
+| `/v2/places` | 도시별로 묶은 사진(도시마다 폴더 하나) |
 
 - **인자**
 
-  - **공통 인자:** 사진 목록에는 목록의 개수를 지정하는 `limit`(1–10000, 기본값 10000)와 목록 시작 위치를 지정하는 `offset`(0 이상, 기본값 0)을 인자로 전달할 수 있습니다. 폴더나 앨범만 나오는 목록에는 적용되지 않습니다. 폴더와 사진이 섞인 `/v1/folders?path=`에서는 사진에만 적용하며, 폴더는 `offset`을 생략하거나 `offset=0`일 때만 목록에 포함됩니다.
+  - **공통 인자:** 사진 목록에는 목록의 개수를 지정하는 `limit`(1–10000, 기본값 10000)와 목록 시작 위치를 지정하는 `offset`(0 이상, 기본값 0)을 인자로 전달할 수 있습니다. 폴더나 앨범만 나오는 목록에는 적용되지 않습니다. 폴더와 사진이 섞인 `/v2/folders?path=`에서는 사진에만 적용하며, 폴더는 `offset`을 생략하거나 `offset=0`일 때만 목록에 포함됩니다.
 
     ```text
     # 최근 추가된 사진 20개
-    plugin://script.picturelib/v1/albums?id=system.recently-added&limit=20
+    plugin://script.picturelib/v2/albums?id=system.recently-added&limit=20
 
     # 2024년 사진 중 101번째부터 100개
-    plugin://script.picturelib/v1/dates?year=2024&limit=100&offset=100
+    plugin://script.picturelib/v2/dates?year=2024&limit=100&offset=100
     ```
 
   - **경로별 인자:**
-    - **앨범(`/v1/albums`)**은 `id`나 `name`을 주면 그 앨범의 목록을 돌려줍니다. 시스템 앨범과 앨범 노드는 `id`로, 사용자 앨범은 `name`으로 엽니다(사용자 앨범은 `id`로도 열 수 있습니다). 둘을 함께 주면 `id`를 쓰고 `name`은 무시합니다.
+    - **앨범(`/v2/albums`)**은 `id`나 `name`을 주면 그 앨범의 목록을 돌려줍니다. 시스템 앨범과 앨범 노드는 `id`로, 사용자 앨범은 `name`으로 엽니다(사용자 앨범은 `id`로도 열 수 있습니다). 둘을 함께 주면 `id`를 쓰고 `name`은 무시합니다.
       - **공개 ID(`id=<public-id>`)**
         - 시스템 앨범: `system.all-pictures`, `system.all-videos`, `system.all-media`,
           `system.recently-added`, `system.random`
@@ -287,49 +289,64 @@ plugin://script.picturelib
           `system.recently-added-albums`, `system.random-albums`, `system.albums-by-years`,
           `system.albums-by-places`
       - **사용자 앨범 이름(`name=<name>`)**: 앨범 관리 화면에서 지은 앨범 이름입니다. PictureLib이 앨범 이름을 비교하는 방식 그대로 비교합니다. 앞뒤 공백은 무시하고, 대소문자는 같게 보며, 한글 이름은 유니코드 형식(NFC나 NFD)이 달라도 맞습니다. 시스템 앨범과 앨범 노드는 이름으로 열 수 없습니다. 앨범의 이름을 바꾸면 옛 이름을 쓴 경로는 더 이상 맞지 않지만 공개 ID는 그대로이므로, 이름을 바꿔도 끊기면 안 되는 경로에는 `id`를 쓰세요. 맞는 사용자 앨범이 없으면 목록은 비어 있고 로그에 경고가 남습니다.
-    - **폴더(`/v1/folders`)**는 `path`를 주면 그 폴더의 바로 아래 폴더와 직접 있는 사진을 돌려줍니다. 선택 인자 `media`(`image` 또는 `video`)를 함께 주면 하위 폴더는 항상 나오고 사진 항목은 그 종류만 나오며, 하위 폴더 항목의 주소에도 같은 `media`가 붙어 그 아래 목록도 같은 종류만 나옵니다.
-    - `/v1/lastfolders`는 `name`, `/v1/dates`는 `year`, `/v1/places`는 `country`와 `city`를 주면 해당 사진을 돌려줍니다.
+    - **폴더(`/v2/folders`)**는 `path`를 주면 그 폴더의 바로 아래 폴더와 직접 있는 사진을 돌려줍니다. 선택 인자 `media`(`image` 또는 `video`)를 함께 주면 하위 폴더는 항상 나오고 사진 항목은 그 종류만 나오며, 하위 폴더 항목의 주소에도 같은 `media`가 붙어 그 아래 목록도 같은 종류만 나옵니다.
+    - `/v2/lastfolders`는 `name`, `/v2/dates`는 `year`, `/v2/places`는 `country`와 `city`를 주면 해당 사진을 돌려줍니다.
 
     ```text
     # 인자 값은 UTF-8로 URL 인코딩합니다.
 
     # 시스템 앨범이나 앨범 노드: 공개 ID로
-    plugin://script.picturelib/v1/albums?id=system.recently-added
+    plugin://script.picturelib/v2/albums?id=system.recently-added
 
     # "여행 2024"라는 사용자 앨범: 이름으로
-    plugin://script.picturelib/v1/albums?name=%EC%97%AC%ED%96%89%202024
+    plugin://script.picturelib/v2/albums?name=%EC%97%AC%ED%96%89%202024
 
     # 같은 앨범을 공개 ID로(앨범 이름을 바꿔도 그대로입니다)
-    plugin://script.picturelib/v1/albums?id=<public-id>
+    plugin://script.picturelib/v2/albums?id=<public-id>
 
     # /home/user/Pictures/2024 폴더의 바로 아래 폴더와 직접 있는 사진
-    # (path에는 /v1/folders 목록의 폴더 항목이 주는 picturelib.folder_path 값을 씁니다.)
-    plugin://script.picturelib/v1/folders?path=%2Fhome%2Fuser%2FPictures%2F2024
+    # (path에는 /v2/folders 목록의 폴더 항목이 주는 picturelib.folder_path 값을 씁니다.)
+    plugin://script.picturelib/v2/folders?path=%2Fhome%2Fuser%2FPictures%2F2024
 
     # 같은 폴더에서 하위 폴더와 폴더 바로 안의 비디오만
-    plugin://script.picturelib/v1/folders?path=%2Fhome%2Fuser%2FPictures%2F2024&media=video
+    plugin://script.picturelib/v2/folders?path=%2Fhome%2Fuser%2FPictures%2F2024&media=video
 
     # 직접 상위 폴더 이름이 "여행"인 사진
-    plugin://script.picturelib/v1/lastfolders?name=%EC%97%AC%ED%96%89
+    plugin://script.picturelib/v2/lastfolders?name=%EC%97%AC%ED%96%89
 
     # 2024년 사진
-    plugin://script.picturelib/v1/dates?year=2024
+    plugin://script.picturelib/v2/dates?year=2024
 
     # South Korea의 Seoul에서 찍은 사진
-    plugin://script.picturelib/v1/places?country=South%20Korea&city=Seoul
+    plugin://script.picturelib/v2/places?country=South%20Korea&city=Seoul
     ```
+
+**폴더 항목의 그림**
+
+`/v2/folders`의 폴더 항목과 **폴더 안에 있음(are in)** 스마트 앨범의 폴더 항목은 Kodi가 일반 사진 폴더에 쓰는 순서대로 `thumb`과 `poster`를 정합니다. 처음 맞는 것을 씁니다.
+
+1. 마지막 스캔에서 본 그 폴더의 `folder.jpg`(대소문자 무시)
+2. 폴더에 바로 있는 사진이 4장 이상이면 Kodi의 4장 모음(Kodi 21 이상)
+3. 폴더에 바로 있는 사진이 1–3장이면 이름순으로 첫 사진
+4. 하위 폴더까지 포함해서 고른 대표 사진
+5. 그 밖에는 그림 없음
+
+- Kodi의 **설정 → 미디어 → 사진 → 썸네일 자동 생성**이 꺼져 있으면 1–3을 건너뜁니다.
+- `fanart`는 항상 대표 사진입니다.
+- `folder.jpg`를 넣거나 지운 것은 다음 스캔 뒤에 반영됩니다.
+- 4장 모음의 사진은 Kodi가 폴더를 직접 읽어 무작위로 고르므로, 라이브러리에서 제외한 사진이 들어갈 수 있습니다. 폴더의 그림 파일이 바뀐 것을 스캔이 알게 되면 PictureLib이 저장된 모음을 지워 Kodi가 다시 만들게 합니다. 스캔하는 동안 화면에 떠 있던 폴더 목록은 그 화면을 벗어날 때까지 옛 그림을 보여 줍니다.
 
 ### 3-2. 스킨 위젯 갱신
 
 앨범이나 라이브러리가 바뀌면 홈 창 속성 `PictureLib.LibraryVersion`의 값이 바뀝니다. 스킨은 위젯 경로에 이 값을 붙여 목록을 다시 읽게 할 수 있습니다. PictureLib이 `reload` 인자의 값을 쓰지는 않으며, 값이 바뀌어 경로가 달라지면 Kodi가 목록을 다시 읽습니다.
 
 ```text
-plugin://script.picturelib/v1/albums?id=system.recently-added&limit=20&reload=$INFO[Window(Home).Property(PictureLib.LibraryVersion)]
+plugin://script.picturelib/v2/albums?id=system.recently-added&limit=20&reload=$INFO[Window(Home).Property(PictureLib.LibraryVersion)]
 ```
 
 ### 3-3. 스크립트 액션
 
-`RunScript(script.picturelib,action=<액션>)`으로 실행합니다. 이 액션들은 위 `/v1/` 조회 경로와 달리 PictureLib 버전 간의 호환성을 보증하지 않습니다.
+`RunScript(script.picturelib,action=<액션>)`으로 실행합니다. 이 액션들은 위 조회 경로와 달리 PictureLib 버전 간의 호환성을 보증하지 않습니다.
 
 | 액션 | 하는 일 |
 |---|---|

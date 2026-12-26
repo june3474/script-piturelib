@@ -166,6 +166,17 @@ PK `(album_id, category)`.
 | `kind` | TEXT | `IN ('file','folder')` |
 | `added_at` | TEXT | NOT NULL |
 
+### folder_art
+
+스캔이 나열한 폴더마다 본 그림 파일의 사실. 외부 조회 v2의 폴더 아트(external-lookup §8)와 4장 모음 캐시 갱신에 쓴다.
+파일 목록에서 얻는 파생 데이터이므로 내보내기에 넣지 않으며, 행이 없는 폴더는 `folder.jpg`가 없는 것으로 본다.
+
+| 열 | 형식 | 제약 |
+|---|---|---|
+| `folder_key` | TEXT | PK, 폴더의 동일성 키(자격 증명 없음) |
+| `folder_jpg` | TEXT | NULL 또는 `folder.jpg`의 실제 파일 이름 |
+| `images` | TEXT | NOT NULL. 폴더에 바로 있는 그림 파일(제외 패턴과 무관)의 이름·수정 시각·크기의 SHA-1 |
+
 ### write_job
 
 쓰기 작업 대기열(research R3). PRD §7.1.
@@ -282,5 +293,6 @@ stateDiagram-v2
   기존 행의 크기는 NULL이며 다음 스캔이 폴더 목록의 크기로 채운다(파일은 읽지 않음).
 - 버전 5(2026-12-08, T267)는 `album_member`에 `picture_id` 색인과 `folder_path` 색인을 더한다. 데이터는 바뀌지 않는다.
 - 버전 6(2026-12-14, T269)은 대표 날짜를 저장 열로 바꾼다. SQLite는 생성 열에서 `datetime(..., 'localtime')`을 거부하므로("non-deterministic use of datetime() in a generated column") 생성 열을 저장 열로 바꿔야 하고, 3.31에는 `DROP COLUMN`이 없으므로 `picture`를 새로 만들어 행을 옮기는 단계다. 외래 키는 켠 채라(`PRAGMA foreign_keys`는 트랜잭션 안에서 바꿀 수 없다) `picture`를 지우면 `album_member`가 연쇄 삭제되고 `album.poster_picture_id`가 NULL이 되므로, 두 표의 내용을 임시 표에 옮겨 두고 `album_member`를 먼저 지운 뒤 `picture`를 다시 만들어(내부 키 `id` 그대로, `rep_date`는 새 규칙으로 채워) 색인·트리거·`picture_view`·`album_member`와 그 색인·트리거를 되살리고 포스터와 구성원을 되돌려 넣는다(버전 4와 같은 방식). 하나의 트랜잭션이고 실행 전 백업이 있다(research R16). 파일은 다시 읽지 않는다.
+- 버전 8(2026-12-26, T275)은 `folder_art` 표를 더한다. 기존 데이터는 바뀌지 않으며 다음 스캔이 채운다.
 - 버전 1 생성 시 시스템 앨범 5개(PRD §7.6)를 넣는다. 시스템 정의 버전이 오르면 해당 행의 `system_def_version`을
   갱신한다. 공개 ID는 바꾸거나 재사용하지 않는다.

@@ -110,7 +110,8 @@ Kodi 사용자가 Picture Source나 그 아래 폴더를 스캔해 사진과 비
 3. **Given** 접근할 수 없는 파일이 있는 목록, **When** 목록을 만듦, **Then** 그 항목은 빠지고, 파일이 같은
    경로로 돌아오면 다시 나타난다(AC 8, PRD §7.9).
 4. **Given** 등록된 사진과 사용자 앨범, **When** `/v1/albums` 루트나 앨범 목록 창의 System 그룹에서 앨범 노드를 엶, **Then**
-   노드 7개가 보이고 각 노드가 항목·정렬·개수를 PRD §7.6.1대로 보인다(AC 29).
+   노드 7개가 보이고(`/albums` 루트에는 이어서 사용자 앨범이 모두 보인다) 각 노드가 항목·정렬·개수를 PRD §7.6.1대로
+   보인다(AC 29).
 5. **Given** 대표 날짜가 다양하고 도시가 있는 사진, **When** Albums by years와 Albums by places를 엶, **Then** 연도는 대표 날짜 기준이고
    "날짜 없음"·국가·"도시 없음" 폴더가 없으며, 같은 이름의 다른 국가 도시는 "도시, 국가"로 나뉜다(AC 30).
 
@@ -377,7 +378,8 @@ Kodi 사용자가 라이브러리 레코드와 사용자 앨범을 파일로 내
   "최근 추가"와 "무작위" 각각의 개수(50/100/200/500, 기본 100)만 설정할 수 있다. 시스템 앨범은 다른 앨범의 구성원이 될
   수 없다.
 - **FR-058**: 시스템은 PRD §7.6.1의 앨범 노드 7개(All albums, System albums, User albums, Recently added albums, Random albums,
-  Albums by years, Albums by places)를 외부 조회 `/v1/albums` 루트와 앨범 목록 창의 System 그룹에 제공해야 한다. 노드는 앨범이
+  Albums by years, Albums by places)를 외부 조회 `/v1/albums` 루트와 앨범 목록 창의 System 그룹에 제공해야 한다. `/albums` 루트(`/v1/`·`/v2/`)는 노드
+  뒤에 사용자 앨범 폴더를 모두 보여야 한다(사용자 요청 2026-12-26). 노드는 앨범이
   아니므로 DB 행이 없고(코드의 고정 정의), 사용자가 편집·삭제할 수 없으며, 다른 앨범의 구성원이 될 수 없다. 노드는 시스템 앨범처럼
   공개 ID(`system.all-albums` 등 PRD §7.6.1)가 있고 `/v1/albums?id=<공개 ID>`로 열린다. Recently added albums와
   Random albums는 사용자 앨범만 보이고 개수는 FR-027의 설정값을 따른다. 앨범 목록 창의 노드 행은 사용자가 노드 안으로 더

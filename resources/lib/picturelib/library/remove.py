@@ -9,8 +9,8 @@
   deletion's transaction (PRD §7.3.3).
 
 Only records change; files are never touched (constitution I). ``PictureLib.LibraryVersion``
-changes only when records changed. Names shown are the last segment of identity keys, which
-have no credentials (constitution III).
+changes only when records, or what the library knows of the added file's folder (T275), changed.
+Names shown are the last segment of identity keys, which have no credentials (constitution III).
 """
 
 from __future__ import annotations
@@ -84,14 +84,16 @@ def add_picture(path: str) -> str | None:
     Returns:
         A ``scan`` outcome (``scan.ADDED`` ...), or ``None`` if the job was canceled or failed.
     """
-    outcome = writer.run_write_job(
+    result = writer.run_write_job(
         "add", _ADD, lambda job: scan.scan_file(job.conn, path), bump_version=False
     )
-    if outcome in (scan.ADDED, scan.UPDATED):
+    if result is None:
+        return None
+    # Not decided by the outcome: an excluded ``folder.jpg`` changes its folder's art (T275).
+    if result.changed:
         session.bump_library_version()
-    if outcome is not None:
-        ui.notify(_ADD_NOTICES[outcome], name=_name(paths.identity_key(vfs.translate(path))))
-    return outcome
+    ui.notify(_ADD_NOTICES[result.outcome], name=_name(paths.identity_key(vfs.translate(path))))
+    return result.outcome
 
 
 def _targets(conn: db.Connection, keys: Sequence[str]) -> list[_Target]:

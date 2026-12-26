@@ -2337,6 +2337,17 @@ Path 범주를 더한다(시안 `docs/drafts/path.pdf`). Path 조건은 T260–T
 - [X] T274 [US2] 외부 목록의 비디오 항목에서 사진 정보(`InfoTagPicture`)를 뺀다(2026-12-25 사용자 요청, research R12 addendum,
   계약 external-lookup §4, 문서 버전 1.3.1). 태그가 있으면 Kodi가 촬영 시각이 있는 클립을 그림으로 판정해 재생하지 못한다.
   테스트가 먼저다(tdd-agent). 실기 확인 완료(Claude, 임시 프로필, 수정 전후 비교).
+- [X] T275 [US2] 스캔이 나열한 폴더마다 `folder.jpg`와 직접 그림 파일의 지문을 `folder_art`에 기록한다(DB 스키마 버전 8,
+  data-model §3, 2026-12-26 사용자 요청). 테스트가 먼저다(tdd-agent).
+- [X] T276 [US2] 외부 조회 `/v2/`: `/v1/`의 모든 경로, 폴더 항목 아트를 Kodi 폴더 썸네일 순서로, `picturelib.added_at`
+  삭제. 애드온 자신의 화면도 `/v2/`를 연다(계약 external-lookup §8, research R12 addendum). 테스트가 먼저다(tdd-agent).
+- [X] T277 [US2] 스캔에서 직접 그림 파일이 바뀐 폴더의 4장 모음 캐시를 `Textures.RemoveTexture`로 지운다(계약 §8.2).
+  테스트가 먼저다(tdd-agent).
+- [X] T278 README에 `/v2/` 주소와 폴더 아트 순서를 쓰고 Kodi 21.3 실기로 T275–T277을 확인한다.
+- [X] T279 [US1] File (glob) 기본값에 `*-thumb.*`를 더한다(2026-12-26 사용자 요청, research R20 addendum). 테스트가
+  먼저다(tdd-agent).
+- [X] T280 [US2] 외부 조회 `/albums` 루트(`/v1/`·`/v2/`)가 앨범 노드 뒤에 사용자 앨범 폴더를 모두 보인다
+  (2026-12-26 사용자 요청, external-lookup §2·§6). 테스트가 먼저다(tdd-agent).
 
 ---
 

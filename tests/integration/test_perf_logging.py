@@ -594,10 +594,10 @@ def test_failed_request_is_logged_with_no_items(
         scanned: The scanned Source.
         get: Invokes the plug-in.
     """
-    get("/v2/albums")
+    get("/v3/albums")
 
     assert _perf(kodi, "lookup.request") == [
-        f"{PREFIX}lookup.request route=v2/albums items=0 ok=0 ms=0.000"
+        f"{PREFIX}lookup.request route=v3/albums items=0 ok=0 ms=0.000"
     ]
 
 

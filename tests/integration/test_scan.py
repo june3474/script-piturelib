@@ -3388,7 +3388,7 @@ def test_adding_one_file_stores_its_listed_size(
     jpeg = jpeg_bytes()
     source = make_source({f"{SAJIN_NFC}/a.jpg": jpeg})
 
-    outcome = scan_module.scan_file(library_db, f"{source.local_dir}/{SAJIN_NFC}/a.jpg")
+    result = scan_module.scan_file(library_db, f"{source.local_dir}/{SAJIN_NFC}/a.jpg")
 
-    assert outcome == scan_module.ADDED
+    assert result == scan_module.AddResult(scan_module.ADDED, True)
     assert list(_column(library_db, "file_size").values()) == [len(jpeg)]

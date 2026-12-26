@@ -342,6 +342,9 @@ class State:
             this Kodi session (``LOCK_STATE_LOCK_BUT_UNLOCKED``); every other one is locked.
         jsonrpc_errors: JSON-RPC methods that answer Kodi's internal error (-32603) instead of a
             result, as a broken call would.
+        kodi_settings: Kodi's own settings by ID, as ``Settings.GetSettingValue`` answers them;
+            only ``pictures.generatethumbs`` is modelled, on as in a fresh Kodi.
+        textures: Kodi's texture cache: texture ID to the art URL it holds a picture of.
         jsonrpc_seconds: How far every ``xbmc.executeJSONRPC`` call moves the frozen clock
             (:meth:`set_time`), as if Kodi took that long to answer; 0 leaves it.
         file_open_seconds: How far opening an ``xbmcvfs.File`` moves the frozen clock; 0 leaves it.
@@ -397,6 +400,8 @@ class State:
         self.sources: list[Source] = []
         self.unlocked_sources: set[str] = set()
         self.jsonrpc_errors: set[str] = set()
+        self.kodi_settings: dict[str, bool] = {"pictures.generatethumbs": True}
+        self.textures: dict[int, str] = {}
         self.jsonrpc_seconds = 0.0
         self.file_open_seconds = 0.0
         self.exists_seconds = 0.0

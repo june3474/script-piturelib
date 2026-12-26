@@ -1476,6 +1476,8 @@ def test_add_of_an_excluded_file_changes_nothing_and_says_why(
 ) -> None:
     """A glob pattern, an excluded folder or an excluded file keeps it out, with a notice.
 
+    The folder's files were seen before, so its row does not change either (T275).
+
     Args:
         kodi: The fake Kodi state.
         library_db: A library connection.
@@ -1491,6 +1493,9 @@ def test_add_of_an_excluded_file_changes_nothing_and_says_why(
         with db.transaction(library_db):
             kind = "file" if excluded_key.endswith(".jpg") else "folder"
             exclusion_repo.add(library_db, f"{source.local_dir}/{excluded_key}", kind)
+    scan([source.path])
+    kodi.dialog_calls.clear()
+    bumps.clear()
 
     outcome = remove.add_picture(f"{source.path}trip/a.jpg")
 

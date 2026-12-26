@@ -41,8 +41,15 @@ never changed or deleted because their folder could not be read (constitution VI
 only read, never written (constitution I). Paths in the log and on screen are identity keys, which
 have no credentials (constitution III).
 
+A scan that was not cancelled also records, for every folder it listed, the name of its
+``folder.jpg`` and a fingerprint of its image files (:func:`_folder_art`, T275), after the last
+batch: excluded files and folders count too, since ``/v2/`` shows a folder's own picture whatever
+the patterns say (external-lookup §8.2). A folder that could not be listed, or a cycle, keeps its
+row. :meth:`_Scan.add_file` records the file's folder. When the fingerprint of a known folder
+changed, Kodi's cached picture of the folder is removed (T277).
+
 ``PictureLib.LibraryVersion`` changes when a batch was committed, also if the user then cancelled,
-and stays when the scan changed nothing.
+or a folder's row changed, and stays when the scan changed nothing.
 
 When a target is listed through a network Source (a URL-shaped root such as ``smb://``, spec
 FR-057), the first line of the scan's progress dialog says that it can take long, on every update
@@ -55,6 +62,7 @@ from __future__ import annotations
 import collections
 import contextlib
 import functools
+import hashlib
 import posixpath
 import time
 from typing import Callable, ContextManager, Iterable, NamedTuple, Sequence
@@ -62,13 +70,14 @@ from typing import Callable, ContextManager, Iterable, NamedTuple, Sequence
 from ..domain import paths, times
 from ..kodi import jsonrpc, log, perf, session, settings, ui, vfs
 from ..media import exif, geocode, mp4
-from ..storage import db, pictures
+from ..storage import db, folder_art, pictures
 from ..storage import exclusions as exclusion_paths
 from . import exclusions, sources, writer
 
 BATCH_SIZE = 200
 IMAGE_EXTENSIONS = frozenset((".jpg", ".jpeg", ".png", ".gif", ".bmp"))
 VIDEO_EXTENSIONS = frozenset((".mov", ".mp4", ".mkv"))
+FOLDER_JPG = "folder.jpg"
 GEONAMES = ("data", "geonames-cities15000.tsv.gz")
 
 # What scan_file did with its file.
@@ -114,6 +123,19 @@ class ScanResult(NamedTuple):
     invalid_globs: list[str]
     skipped_sources: list[str]
     cancelled: bool
+
+
+class AddResult(NamedTuple):
+    """What adding one file did.
+
+    Attributes:
+        outcome: What happened to the file: :data:`ADDED` and the others.
+        changed: Whether the library changed. An excluded ``folder.jpg`` gets no record, but the
+            row of its folder changes, and skins must then reload.
+    """
+
+    outcome: str
+    changed: bool
 
 
 class _Folder(NamedTuple):
@@ -224,6 +246,33 @@ def _stored_size(size: int) -> int | None:
     return size if size >= 0 else None
 
 
+def _folder_art(entries: Iterable[jsonrpc.DirEntry]) -> folder_art.FolderArt:
+    """Sum up the picture files directly in a listed folder (T275, data-model §3).
+
+    The exclusion rules do not apply: Kodi uses a folder's ``folder.jpg`` and builds its picture of
+    the folder from every image file, whatever the library leaves out.
+
+    Args:
+        entries: The folder's listing.
+
+    Returns:
+        The name of its ``folder.jpg``, in any case as an SMB server finds it (that very name
+        first), and the SHA-1 of its image files' names, times and sizes in name order, which
+        changes with any change of the listing. The listed names are used as they are: they may
+        hold bytes that are no UTF-8, hence ``surrogatepass``.
+    """
+    files = [entry for entry in entries if not entry.is_dir]
+    # The exact name sorts last: capitals come before small letters.
+    jpgs = sorted(entry.name for entry in files if entry.name.lower() == FOLDER_JPG)
+    images = sorted(
+        f"{entry.name}\0{entry.lastmodified}\0{entry.size}\n"
+        for entry in files
+        if posixpath.splitext(entry.name)[1].lower() in IMAGE_EXTENSIONS
+    )
+    digest = hashlib.sha1("".join(images).encode("utf-8", "surrogatepass")).hexdigest()
+    return folder_art.FolderArt(jpgs[-1] if jpgs else None, digest)
+
+
 def _depth(root: str, key: str) -> int:
     """Count the segments of a path below a root.
 
@@ -321,7 +370,7 @@ class _Scan:
     """One run of the scan inside its write job.
 
     Attributes:
-        changed: Whether a batch with record changes was committed.
+        changed: Whether a batch with record changes, or a folder's changed row, was committed.
     """
 
     def __init__(self, conn: db.Connection, progress: ui.Progress) -> None:
@@ -354,6 +403,7 @@ class _Scan:
         self._outcomes: collections.defaultdict[str, set[str]] = collections.defaultdict(set)
         self._failed_paths = 0
         self._listed = 0
+        self._folder_art: dict[str, folder_art.FolderArt] = {}
         self.changed = False
 
     def run(self, targets: Sequence[str]) -> ScanResult:
@@ -378,6 +428,10 @@ class _Scan:
             self._remember(pictures.keys_under(self._conn, folder.key).values())
         found = self._check_folders(folders)
         cancelled = found is None or self._process(found)
+        # Not after a cancel: the next scan then still finds every folder that differs. After the
+        # records, so that a failure among them leaves the rows for the next scan as well.
+        if not cancelled:
+            self._store_folder_art()
         result = self._result(cancelled)
         self._log_total(start, result, len({picture.identity_key for picture in found or ()}))
         return result
@@ -550,6 +604,7 @@ class _Scan:
         lineage = self._lineage(folder)
         if lineage is None:
             return []
+        self._folder_art[folder.key] = _folder_art(entries)
         owners = self._owners(folder)
         found = []
         for entry in entries:
@@ -675,6 +730,56 @@ class _Scan:
             return False
         return True
 
+    def _store_folder_art(self) -> None:
+        """Write the rows of the listed folders that differ from the stored ones (T275).
+
+        Kodi's cached picture of a folder whose image files changed is removed after the commit:
+        a scan that fails before leaves the old row, so the next one finds the difference again.
+        """
+        stored = folder_art.load(self._conn, list(self._folder_art))
+        changed = {key: art for key, art in self._folder_art.items() if stored.get(key) != art}
+        if not changed:
+            return
+        with db.transaction(self._conn):
+            folder_art.store(self._conn, changed)
+        # No record may have changed, but the lists' art did: skins must reload.
+        self.changed = True
+        for key in changed:
+            # A new row removes nothing: the first scan of a library would ask Kodi per folder. A
+            # changed one always has another fingerprint, which covers ``folder.jpg`` as well.
+            if key in stored:
+                self._forget_composite(key)
+
+    def _forget_composite(self, folder_key: str) -> None:
+        """Remove Kodi's cached picture of a folder, four of its pictures tiled (T277).
+
+        Kodi never looks at the folder again once it has cached one. The URLs are built from the
+        records as ``/v2/`` does, under every Source: which record it shows depends on the Sources
+        that are open at that moment, and each may spell the path in another way.
+
+        Args:
+            folder_key: The folder's identity key.
+        """
+        urls = {
+            paths.picturefolder_url(
+                paths.folder_above(
+                    paths.strip_credentials(
+                        paths.access_path(self._roots[root].access_root, rel_path)
+                    ),
+                    1,
+                )
+            )
+            for root, rel_path in pictures.direct_image_paths(self._conn, folder_key)
+            if root in self._roots
+        }
+        try:
+            for url in sorted(urls):
+                for texture_id in jsonrpc.get_texture_ids(url):
+                    jsonrpc.remove_texture(texture_id)
+        except jsonrpc.RequestFailed as error:
+            # An old picture in the cache is no reason to fail a scan that is already stored.
+            log.warning(f"scan: cannot remove the cached picture of {folder_key}: {error}")
+
     # --- one file ---------------------------------------------------------------------------
 
     def add_file(self, path: str) -> str:
@@ -708,6 +813,7 @@ class _Scan:
             if write is not None:
                 writes.append(write)
         self._commit(writes)
+        self._store_folder_art()
         return self._outcome(key)
 
     def _file_folder(self, path: str) -> tuple[_Folder, str] | None:
@@ -739,6 +845,9 @@ class _Scan:
             The file's entry, or ``None`` if the folder cannot be listed or does not hold it.
         """
         entries = self._list(folder)
+        if entries is not None:
+            # The listing holds the whole folder, so its row can be brought up to date as well.
+            self._folder_art[folder.key] = _folder_art(entries)
         for entry in entries or []:
             if not entry.is_dir and paths.identity_key(f"{folder.key}/{entry.name}") == key:
                 return entry
@@ -1042,7 +1151,7 @@ def _notify(result: ScanResult) -> None:
         ui.notify_counts(parts)
 
 
-def scan_file(conn: db.Connection, path: str) -> str:
+def scan_file(conn: db.Connection, path: str) -> AddResult:
     """Register or update one file inside the caller's write job (PRD §7.3.2 "Add").
 
     The exclusion rules and the reading are the scan's (PRD §7.3.3, data-model §6.1); only the
@@ -1053,10 +1162,11 @@ def scan_file(conn: db.Connection, path: str) -> str:
         path: The file path in any notation Kodi uses (credentials, NFD, case of the scheme).
 
     Returns:
-        :data:`ADDED`, :data:`UPDATED`, :data:`UNCHANGED`, :data:`EXCLUDED`, :data:`OUTSIDE` or
-        :data:`FAILED`.
+        The outcome (:data:`ADDED`, :data:`UPDATED`, :data:`UNCHANGED`, :data:`EXCLUDED`,
+        :data:`OUTSIDE` or :data:`FAILED`) and whether the library changed.
     """
-    return _Scan(conn, _NoProgress()).add_file(path)
+    run = _Scan(conn, _NoProgress())
+    return AddResult(run.add_file(path), run.changed)
 
 
 def scan(

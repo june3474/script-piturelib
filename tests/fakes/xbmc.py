@@ -3,7 +3,9 @@
 JSON-RPC implements only the methods the addon uses (research R18); any other method raises
 ``NotImplementedError`` so a test cannot pass on made-up data. ``Files.GetSources`` (pictures
 only) leaves out locked Sources; ``Files.GetDirectory`` refuses a folder whose picture Source is
-locked or not shared (``fakekodi.remote_access_allowed``, T246). ``getCondVisibility`` likewise
+locked or not shared (``fakekodi.remote_access_allowed``, T246). ``Settings.GetSettingValue`` reads
+``fakekodi.state.kodi_settings``; ``Textures.GetTextures`` (only filtered by one URL) and
+``Textures.RemoveTexture`` work on ``fakekodi.state.textures``. ``getCondVisibility`` likewise
 answers only the conditions declared in ``fakekodi.state.conditions``, and
 ``Window.IsActive(<name>)`` for the windows of ``fakekodi.WINDOW_IDS`` from
 ``fakekodi.state.window_id``.
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 import time
 from pathlib import Path
 from typing import Any
@@ -222,7 +225,86 @@ def _get_sources(params: dict[str, Any]) -> dict[str, Any]:
     return {"result": {"sources": sources, "limits": limits}}
 
 
-_METHODS = {"Files.GetDirectory": _get_directory, "Files.GetSources": _get_sources}
+def _get_setting_value(params: dict[str, Any]) -> dict[str, Any]:
+    """Answer ``Settings.GetSettingValue``.
+
+    Args:
+        params: The request parameters.
+
+    Returns:
+        The ``result`` member; Kodi's ``Invalid params.`` for a setting it does not have.
+    """
+    setting = params["setting"]
+    if setting not in fakekodi.state.kodi_settings:
+        return {"error": _INVALID_PARAMS}
+    return {"result": {"value": fakekodi.state.kodi_settings[setting]}}
+
+
+def _like(pattern: str, texts: dict[int, str]) -> list[int]:
+    """Compare texts as Kodi's ``is`` rule on a text field does: ``LIKE``, run by SQLite.
+
+    Args:
+        pattern: The rule's value; ``%`` and ``_`` are wildcards, ASCII case is ignored.
+        texts: The texts by ID.
+
+    Returns:
+        The IDs of the matching texts, in ID order.
+    """
+    conn = sqlite3.connect(":memory:")
+    try:
+        return [
+            key
+            for key, text in sorted(texts.items())
+            if conn.execute("SELECT ? LIKE ?", (text, pattern)).fetchone()[0]
+        ]
+    finally:
+        conn.close()
+
+
+def _get_textures(params: dict[str, Any]) -> dict[str, Any]:
+    """Answer ``Textures.GetTextures`` for one URL.
+
+    Args:
+        params: The request parameters.
+
+    Returns:
+        The ``result`` member: each texture's ID and the properties asked for.
+
+    Raises:
+        NotImplementedError: For a filter or property the fake does not model.
+    """
+    rule: dict[str, str] = params.get("filter", {})
+    properties: list[str] = params.get("properties", [])
+    if (rule.get("field"), rule.get("operator")) != ("url", "is") or not set(properties) <= {"url"}:
+        raise NotImplementedError(f"fake Textures.GetTextures cannot answer {params}")
+    textures: list[dict[str, Any]] = []
+    for key in _like(rule["value"], fakekodi.state.textures):
+        url = {"url": fakekodi.state.textures[key]} if properties else {}
+        textures.append({"textureid": key, **url})
+    return {"result": {"textures": textures}}
+
+
+def _remove_texture(params: dict[str, Any]) -> dict[str, Any]:
+    """Answer ``Textures.RemoveTexture``.
+
+    Args:
+        params: The request parameters.
+
+    Returns:
+        The ``result`` member ``"OK"``; Kodi's ``Invalid params.`` for an unknown ID.
+    """
+    if fakekodi.state.textures.pop(params["textureid"], None) is None:
+        return {"error": _INVALID_PARAMS}
+    return {"result": "OK"}
+
+
+_METHODS = {
+    "Files.GetDirectory": _get_directory,
+    "Files.GetSources": _get_sources,
+    "Settings.GetSettingValue": _get_setting_value,
+    "Textures.GetTextures": _get_textures,
+    "Textures.RemoveTexture": _remove_texture,
+}
 
 
 def executeJSONRPC(jsonrpccommand: str) -> str:

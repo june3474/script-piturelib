@@ -200,13 +200,13 @@ def test_plugin_invocation_lists_the_routed_directory(
 def test_plugin_path_of_an_unsupported_version_fails_without_a_notice(
     monkeypatch: pytest.MonkeyPatch, kodi: fakekodi.State
 ) -> None:
-    """``/v2/`` is not served: the listing fails (external-lookup §3); nothing is shown.
+    """``/v3/`` is not served: the listing fails (external-lookup §3); nothing is shown.
 
     Args:
         monkeypatch: pytest's monkeypatch fixture.
         kodi: The fake Kodi state.
     """
-    monkeypatch.setattr(sys, "argv", ["plugin://script.picturelib/v2/albums", "7", ""])
+    monkeypatch.setattr(sys, "argv", ["plugin://script.picturelib/v3/albums", "7", ""])
 
     entry.run_default()
 
@@ -499,7 +499,7 @@ def test_library_is_created_before_the_action_runs(monkeypatch: pytest.MonkeyPat
 
     entry.run_default()
 
-    assert versions == [7]
+    assert versions == [8]
 
 
 # --- the library cannot be opened ------------------------------------------------------------

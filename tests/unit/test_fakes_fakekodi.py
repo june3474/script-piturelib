@@ -191,6 +191,8 @@ def _dirty_every_part_of_the_state(share_dir: Path) -> None:
     xbmcaddon.Addon().openSettings()
     fakekodi.state.unlocked_sources.add("pics")
     fakekodi.state.jsonrpc_errors.add("Files.GetSources")
+    fakekodi.state.kodi_settings["pictures.generatethumbs"] = False
+    fakekodi.state.textures[1] = "image://a/"
 
 
 def test_reset_clears_every_part_of_the_state(tmp_path: Path) -> None:
@@ -222,6 +224,7 @@ def test_reset_clears_every_part_of_the_state(tmp_path: Path) -> None:
     assert (state.abort_requested, state.on_wait, state.monitors) == (False, None, [])
     assert state.settings_opened == 0
     assert (state.unlocked_sources, state.jsonrpc_errors) == (set(), set())
+    assert (state.kodi_settings, state.textures) == ({"pictures.generatethumbs": True}, {})
     assert xbmcvfs.translatePath("special://profile/").startswith(str(tmp_path / "new"))
 
 

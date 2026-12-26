@@ -251,6 +251,9 @@ def test_default_settings_exclude_the_folder_poster_in_any_case(rel_path: str, w
         pytest.param("FanArt1.jpg", True, id="fanart-mixed-case-number"),
         pytest.param("여행/서울/Thumb.PNG", True, id="below-hangul-folders"),
         pytest.param("landscape1.jpg", False, id="landscape-suffix"),
+        pytest.param("clip-thumb.jpg", True, id="file-thumbnail"),
+        pytest.param("2024/여행-Thumb.PNG", True, id="file-thumbnail-hangul-other-case"),
+        pytest.param("my-thumbs.jpg", False, id="thumbs-suffix"),
         pytest.param("thumbnail.jpg", False, id="longer-word"),
         pytest.param("myposter.jpg", False, id="poster-inside-name"),
         pytest.param("myfanart.jpg", False, id="fanart-inside-name"),
@@ -261,7 +264,7 @@ def test_default_settings_exclude_the_folder_poster_in_any_case(rel_path: str, w
 def test_default_settings_exclude_media_center_artwork(rel_path: str, want: bool) -> None:
     """The shipped defaults skip media-center artwork files and keep similarly named pictures.
 
-    User decision 2026-12-24.
+    User decision 2026-12-24; the thumbnails of single files 2026-12-26 (T279).
     """
     case_sensitive = settings.exclude_case_sensitive()
 

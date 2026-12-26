@@ -1,12 +1,13 @@
 """Tests for backups and schema migrations (tasks T026, research R16, data-model §7, AC 12).
 
-A future schema version 8 is simulated by replacing ``migrations.STEPS`` with the real steps (to
-version 7) plus a test step, as a newer addon would ship them. The real step 1 → 2 is tested
+A future schema version 9 is simulated by replacing ``migrations.STEPS`` with the real steps (to
+version 8) plus a test step, as a newer addon would ship them. The real step 1 → 2 is tested
 with a library created by ``STEPS[0]`` alone, the real step 2 → 3 (T252) with one created by
 ``STEPS[0]`` and ``STEPS[1]``, the real step 3 → 4 (T260) with one created by ``STEPS[0]`` to
 ``STEPS[2]``, the real step 4 → 5 (T267) with one created by ``STEPS[0]`` to ``STEPS[3]``, the
 real step 5 → 6 (T269) with one created by ``STEPS[0]`` to ``STEPS[4]``, the real step 6 → 7
-(the ``rep_date`` sort) with one brought to version 6 by ``STEPS[0]`` to ``STEPS[5]``.
+(the ``rep_date`` sort) with one brought to version 6 by ``STEPS[0]`` to ``STEPS[5]``, the real
+step 7 → 8 (T275) with one brought to version 7 by ``STEPS[0]`` to ``STEPS[6]``.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ ALBUM = "가족 여행"
 
 @pytest.fixture
 def library(tmp_path: Path, kodi: fakekodi.State) -> Path:
-    """Create a current (version 7) library holding one standard album with a Korean name.
+    """Create a current (version 8) library holding one standard album with a Korean name.
 
     Args:
         tmp_path: pytest's per-test directory.
@@ -75,16 +76,16 @@ def _user_albums(path: Path) -> list[tuple[object, ...]]:
     return _read(path, "SELECT name FROM album WHERE type <> 'system'")
 
 
-def _v8_tables(path: Path) -> list[tuple[object, ...]]:
-    """List the tables only the simulated version 8 creates.
+def _v9_tables(path: Path) -> list[tuple[object, ...]]:
+    """List the tables only the simulated version 9 creates.
 
     Args:
         path: The database file.
 
     Returns:
-        ``("added_in_v8",)`` if the table exists, else nothing.
+        ``("added_in_v9",)`` if the table exists, else nothing.
     """
-    return _read(path, "SELECT name FROM sqlite_master WHERE name = 'added_in_v8'")
+    return _read(path, "SELECT name FROM sqlite_master WHERE name = 'added_in_v9'")
 
 
 def _version(path: Path) -> object:
@@ -139,7 +140,7 @@ def test_backup_holds_the_data(library: Path) -> None:
 
     conn.close()
     assert _user_albums(made) == [(ALBUM,)]
-    assert _version(made) == 7
+    assert _version(made) == 8
 
 
 def test_backup_keeps_the_three_newest(library: Path, kodi: fakekodi.State) -> None:
@@ -185,34 +186,34 @@ def test_backup_failure_is_reported(library: Path) -> None:
 def test_upgrade_backs_up_the_old_version_first(
     library: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Opening a version 7 file under version 8 leaves a version 7 backup with the data (AC 12).
+    """Opening a version 8 file under version 9 leaves a version 8 backup with the data (AC 12).
 
     Args:
         library: The library file.
         monkeypatch: pytest's monkeypatch fixture.
     """
 
-    def v8(conn: sqlite3.Connection) -> None:
+    def v9(conn: sqlite3.Connection) -> None:
         """Create a table and drop the user albums, so a late backup would show it.
 
         Args:
             conn: The connection holding the write lock.
         """
-        conn.execute("CREATE TABLE added_in_v8 (x)")
+        conn.execute("CREATE TABLE added_in_v9 (x)")
         conn.execute("DELETE FROM album WHERE type <> 'system'")
 
-    monkeypatch.setattr(migrations, "STEPS", [*migrations.STEPS, v8])
+    monkeypatch.setattr(migrations, "STEPS", [*migrations.STEPS, v9])
 
     db.open_at(str(library)).close()
 
     (made,) = (library.parent / "backups").iterdir()
     assert made.name == "MyPictures-20231114-221320-migrate.db"
-    assert (_version(made), _user_albums(made), _v8_tables(made)) == (7, [(ALBUM,)], [])
-    assert (_version(library), _user_albums(library)) == (8, [])
+    assert (_version(made), _user_albums(made), _v9_tables(made)) == (8, [(ALBUM,)], [])
+    assert (_version(library), _user_albums(library)) == (9, [])
 
 
 def test_failed_backup_stops_the_upgrade(library: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """If the backup fails, no migration step runs and the file stays at version 7.
+    """If the backup fails, no migration step runs and the file stays at version 8.
 
     Args:
         library: The library file.
@@ -221,32 +222,32 @@ def test_failed_backup_stops_the_upgrade(library: Path, monkeypatch: pytest.Monk
     (library.parent / "backups").write_text("a file in the way", encoding="utf-8")
     runs: list[int] = []
 
-    def v8(conn: sqlite3.Connection) -> None:
+    def v9(conn: sqlite3.Connection) -> None:
         """Record that the step ran.
 
         Args:
             conn: The connection holding the write lock.
         """
-        runs.append(8)
+        runs.append(9)
 
-    monkeypatch.setattr(migrations, "STEPS", [*migrations.STEPS, v8])
+    monkeypatch.setattr(migrations, "STEPS", [*migrations.STEPS, v9])
 
     with pytest.raises(backup.BackupError):
         db.open_at(str(library))
 
     assert runs == []
-    assert _version(library) == 7
+    assert _version(library) == 8
 
 
 def test_failing_migration_rolls_back(library: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A step that fails half-way leaves version 7, its tables and data; the backup stays.
+    """A step that fails half-way leaves version 8, its tables and data; the backup stays.
 
     Args:
         library: The library file.
         monkeypatch: pytest's monkeypatch fixture.
     """
 
-    def broken_v8(conn: sqlite3.Connection) -> None:
+    def broken_v9(conn: sqlite3.Connection) -> None:
         """Change the schema and data, then fail.
 
         Args:
@@ -255,16 +256,16 @@ def test_failing_migration_rolls_back(library: Path, monkeypatch: pytest.MonkeyP
         Raises:
             RuntimeError: Always, after the changes.
         """
-        conn.execute("CREATE TABLE added_in_v8 (x)")
+        conn.execute("CREATE TABLE added_in_v9 (x)")
         conn.execute("DELETE FROM album WHERE type <> 'system'")
-        raise RuntimeError("v8 broke")
+        raise RuntimeError("v9 broke")
 
-    monkeypatch.setattr(migrations, "STEPS", [*migrations.STEPS, broken_v8])
+    monkeypatch.setattr(migrations, "STEPS", [*migrations.STEPS, broken_v9])
 
-    with pytest.raises(RuntimeError, match="v8 broke"):
+    with pytest.raises(RuntimeError, match="v9 broke"):
         db.open_at(str(library))
 
-    assert (_version(library), _user_albums(library), _v8_tables(library)) == (7, [(ALBUM,)], [])
+    assert (_version(library), _user_albums(library), _v9_tables(library)) == (8, [(ALBUM,)], [])
     assert len(list((library.parent / "backups").iterdir())) == 1
 
 
@@ -408,7 +409,7 @@ def test_version_1_smart_conditions_migrate_to_version_2_with_and_joiners(
 
     db.open_at(str(path)).close()
 
-    assert _version(path) == 7
+    assert _version(path) == 8
     assert _read(
         path,
         "SELECT category, seq, field, op, value, joiner FROM smart_condition"
@@ -452,7 +453,7 @@ def test_fresh_database_is_current_with_a_checked_condition_joiner(tmp_path: Pat
     path = tmp_path / "MyPictures.db"
     conn = db.open_at(str(path))
     try:
-        assert conn.execute("PRAGMA user_version").fetchone() == (7,)
+        assert conn.execute("PRAGMA user_version").fetchone() == (8,)
         joiner = [
             row for row in conn.execute("PRAGMA table_info(smart_condition)") if row[1] == "joiner"
         ]
@@ -524,7 +525,7 @@ def test_version_2_library_migrates_to_version_3_keeping_its_records_without_a_s
 ) -> None:
     """The record stays with every value; ``file_size`` is added empty, in table and view.
 
-    Opening runs the later steps too, so the file ends at version 7.
+    Opening runs the later steps too, so the file ends at version 8.
 
     Args:
         tmp_path: pytest's per-test directory.
@@ -539,7 +540,7 @@ def test_version_2_library_migrates_to_version_3_keeping_its_records_without_a_s
 
     db.open_at(str(path)).close()
 
-    assert _version(path) == 7
+    assert _version(path) == 8
     assert "file_size" in _columns(path, "picture")
     assert _read(
         path, "SELECT identity_key, rel_path, file_mtime, location_state, file_size FROM picture"
@@ -574,7 +575,7 @@ def test_version_2_library_is_backed_up_at_version_2_before_the_file_size_step(
 def test_fresh_database_is_current_with_file_size_last_in_the_picture_view(
     tmp_path: Path,
 ) -> None:
-    """A new library runs every step: version 7, ``file_size`` a nullable INTEGER, in the view.
+    """A new library runs every step: version 8, ``file_size`` a nullable INTEGER, in the view.
 
     Args:
         tmp_path: pytest's per-test directory.
@@ -583,7 +584,7 @@ def test_fresh_database_is_current_with_file_size_last_in_the_picture_view(
 
     db.open_at(str(path)).close()
 
-    assert _version(path) == 7
+    assert _version(path) == 8
     file_size = [row for row in _read(path, "PRAGMA table_info(picture)") if row[1] == "file_size"]
     assert [(row[2], row[3], row[4]) for row in file_size] == [("INTEGER", 0, None)]
     assert _columns(path, "picture_view")[-1] == "file_size"
@@ -782,7 +783,7 @@ def test_version_3_smart_albums_migrate_to_version_4_unchanged_with_an_empty_pat
 
     db.open_at(str(path)).close()
 
-    assert _version(path) == 7
+    assert _version(path) == 8
     assert _smart_rows(path) == {
         public_id: (order, [*categories, ("path", 5, "and", 0, 0)], conditions)
         for public_id, (order, categories, conditions) in V3_SMART.items()
@@ -816,6 +817,7 @@ def test_version_4_migration_leaves_no_foreign_key_violation_and_no_stray_table(
             ("smart_category",),
             ("smart_condition",),
             ("exclusion_path",),
+            ("folder_art",),  # version 8
             ("write_job",),
         ]
     )
@@ -858,7 +860,7 @@ def test_fresh_and_migrated_version_4_libraries_have_the_same_schema(
 
     db.open_at(str(fresh)).close()
 
-    assert _version(fresh) == _version(migrated) == 7
+    assert _version(fresh) == _version(migrated) == 8
     assert _schema(fresh) == _schema(migrated)
 
 
@@ -1072,7 +1074,7 @@ def test_version_4_library_migrates_to_version_5_keeping_its_members_with_their_
 
     db.open_at(str(path)).close()
 
-    assert _version(path) == 7
+    assert _version(path) == 8
     assert _members(path) == [
         (STANDARD, 1, PHOTO, None),
         (STANDARD, 2, None, TRIP_FOLDER),
@@ -1168,7 +1170,7 @@ def test_version_5_records_get_the_version_6_representative_date(
     """
     path = _migrated_v5_library(tmp_path, kodi, monkeypatch)
 
-    assert _version(path) == 7
+    assert _version(path) == 8
     assert _read(path, "SELECT file_name, rep_date FROM picture ORDER BY file_name") == [
         (name, rep_date) for name, _, _, rep_date in V5_DATED
     ]
@@ -1277,7 +1279,7 @@ def test_fresh_and_migrated_version_6_libraries_have_the_same_schema(
 
     db.open_at(str(fresh)).close()
 
-    assert _version(fresh) == _version(migrated) == 7
+    assert _version(fresh) == _version(migrated) == 8
     assert _schema(fresh) == _schema(migrated)
 
 
@@ -1620,13 +1622,16 @@ def test_version_6_rebuild_keeps_every_other_version_5_schema_object(
     path, before = _rebuilt_v5_library(tmp_path, kodi, monkeypatch)
     after = _schema(path)
 
-    # Opening runs step 6 → 7 too, which changes the sort check of ``smart_album``.
+    # Opening runs step 6 → 7 too, which changes the sort check of ``smart_album``, and step 7 → 8,
+    # which adds ``folder_art``.
     assert {row[1] for row in set(before["schema"]) - set(after)} == {"picture", "smart_album"}
     assert {row[1] for row in set(after) - set(before["schema"])} == {
         "picture",
         "smart_album",
         "picture_rep_date_insert",
         "picture_rep_date_update",
+        "folder_art",
+        "sqlite_autoindex_folder_art_1",
     }
 
 
@@ -1814,7 +1819,7 @@ def test_version_6_smart_albums_migrate_to_version_7_row_for_row(
 
     db.open_at(str(path)).close()
 
-    assert _version(path) == 7
+    assert _version(path) == 8
     assert _read(path, "SELECT * FROM album ORDER BY id") == albums
     assert _smart_rows(path) == {
         **{
@@ -1845,6 +1850,8 @@ def test_version_7_migration_changes_only_the_smart_album_table(
     path = tmp_path / "MyPictures.db"
     _version_6_library_with_smart_albums(path, kodi, monkeypatch)
     before = _schema(path)
+    # Only up to version 7: the later steps add objects of their own.
+    monkeypatch.setattr(migrations, "STEPS", migrations.STEPS[:7])
 
     conn = db.open_at(str(path))
     left = conn.execute("SELECT name FROM temp.sqlite_master").fetchall()
@@ -1890,5 +1897,54 @@ def test_version_7_smart_album_takes_the_rep_date_sort_and_keeps_its_checks(
         for change in ("sort_field = 'size'", "sort_dir = NULL", "limit_count = 10001"):
             with pytest.raises(sqlite3.IntegrityError):
                 conn.execute(f"UPDATE smart_album SET {change} WHERE album_id = 900")
+    finally:
+        conn.close()
+
+
+# --- Schema version 8: the pictures a scan saw in each folder (T275) ------------------------------
+
+
+def test_version_7_library_migrates_to_version_8_adding_only_an_empty_folder_art_table(
+    tmp_path: Path, kodi: fakekodi.State, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every row stays as it was; ``folder_art`` is new and empty, for the next scan to fill.
+
+    Args:
+        tmp_path: pytest's per-test directory.
+        kodi: The fake Kodi state (its clock for the backup names).
+        monkeypatch: pytest's monkeypatch fixture.
+    """
+    path = tmp_path / "MyPictures.db"
+    _version_6_library_with_smart_albums(path, kodi, monkeypatch)
+    real = list(migrations.STEPS)
+    monkeypatch.setattr(migrations, "STEPS", real[:7])
+    db.open_at(str(path)).close()
+    monkeypatch.setattr(migrations, "STEPS", real)
+    kodi.set_time(EPOCH + 2)
+    assert _version(path) == 7
+    before, albums, smart = _schema(path), _read(path, "SELECT * FROM album"), _smart_rows(path)
+
+    db.open_at(str(path)).close()
+
+    changed = set(before) ^ set(_schema(path))
+    assert _version(path) == 8
+    assert {table for _, _, table, _ in changed} == {"folder_art"}
+    assert (_read(path, "SELECT * FROM album"), _smart_rows(path)) == (albums, smart)
+    assert _read(path, "SELECT * FROM folder_art") == []
+
+
+def test_folder_art_holds_one_row_per_folder_and_needs_the_images_text(tmp_path: Path) -> None:
+    """``folder_jpg`` may be missing, ``images`` may not, and a folder has one row.
+
+    Args:
+        tmp_path: pytest's per-test directory.
+    """
+    conn = db.open_at(str(tmp_path / "MyPictures.db"))
+    try:
+        conn.execute("INSERT INTO folder_art VALUES ('/m/사진', NULL, 'a')")
+        for values in ("('/m/사진', 'folder.jpg', 'b')", "('/m/other', NULL, NULL)"):
+            with pytest.raises(sqlite3.IntegrityError):
+                conn.execute(f"INSERT INTO folder_art VALUES {values}")
+        assert conn.execute("SELECT * FROM folder_art").fetchall() == [("/m/사진", None, "a")]
     finally:
         conn.close()

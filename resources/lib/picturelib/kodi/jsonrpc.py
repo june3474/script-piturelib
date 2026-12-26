@@ -6,6 +6,9 @@ removed, so callers join the names to the access path they listed.
 
 :func:`get_sources` lists the Sources Kodi shows now (``Files.GetSources``): Kodi leaves out the
 locked ones, which is how a locked Source is told apart (T246).
+
+:func:`get_setting_value` reads one of Kodi's own settings; :func:`get_texture_ids` and
+:func:`remove_texture` find and delete pictures in Kodi's texture cache (T276, T277).
 """
 
 from __future__ import annotations
@@ -28,6 +31,10 @@ class DirectoryUnavailable(Exception):
 
 class SourcesUnavailable(Exception):
     """Kodi could not list its Sources; the error text has its credentials hidden."""
+
+
+class RequestFailed(Exception):
+    """Kodi refused a request; the error text has its credentials hidden."""
 
 
 class DirEntry(NamedTuple):
@@ -160,3 +167,71 @@ def get_sources(media: str) -> list[str]:
         raise SourcesUnavailable(redact(f"cannot list the {media} sources: {message}"))
     sources: list[dict[str, Any]] = response["result"].get("sources", [])
     return [str(item["file"]) for item in sources]
+
+
+def _result(method: str, params: dict[str, Any]) -> Any:
+    """Send a request and give its result.
+
+    Args:
+        method: The JSON-RPC method.
+        params: Its parameters.
+
+    Returns:
+        The ``result`` member of the answer.
+
+    Raises:
+        RequestFailed: If Kodi answers with an error.
+    """
+    request = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+    response = json.loads(xbmc.executeJSONRPC(json.dumps(request)))
+    if "error" in response:
+        message = response["error"].get("message", "")
+        raise RequestFailed(redact(f"{method} {params}: {message}"))
+    return response["result"]
+
+
+def get_setting_value(setting: str) -> Any:
+    """Read one of Kodi's own settings: ``Settings.GetSettingValue``.
+
+    Args:
+        setting: The setting ID, such as ``pictures.generatethumbs``.
+
+    Returns:
+        The value, of the setting's type.
+
+    Raises:
+        RequestFailed: If Kodi answers with an error.
+    """
+    return _result("Settings.GetSettingValue", {"setting": setting})["value"]
+
+
+def get_texture_ids(url: str) -> list[int]:
+    """Find the pictures Kodi's texture cache holds for a URL: ``Textures.GetTextures``.
+
+    Kodi compares a text with ``LIKE``, for which the ``%`` and ``_`` of an encoded URL match any
+    text and case does not count, so the answer can hold other URLs: those are left out here.
+
+    Args:
+        url: The art URL.
+
+    Returns:
+        The texture IDs with exactly this URL.
+
+    Raises:
+        RequestFailed: If Kodi answers with an error.
+    """
+    rule = {"field": "url", "operator": "is", "value": url}
+    found = _result("Textures.GetTextures", {"properties": ["url"], "filter": rule})
+    return [int(t["textureid"]) for t in found.get("textures", []) if t["url"] == url]
+
+
+def remove_texture(texture_id: int) -> None:
+    """Delete a picture from Kodi's texture cache, its file included: ``Textures.RemoveTexture``.
+
+    Args:
+        texture_id: The texture ID.
+
+    Raises:
+        RequestFailed: If Kodi answers with an error, as for an ID that is gone.
+    """
+    _result("Textures.RemoveTexture", {"textureid": texture_id})

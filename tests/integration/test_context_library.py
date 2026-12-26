@@ -775,6 +775,8 @@ def test_add_of_an_excluded_picture_does_not_refresh(
 ) -> None:
     """The path pattern ``raw`` keeps the picture out, so nothing changed and nothing reloads.
 
+    The folder's files were seen before, so its row does not change either (T275).
+
     Args:
         kodi: The fake Kodi state.
         make_source: The Source builder.
@@ -783,6 +785,8 @@ def test_add_of_an_excluded_picture_does_not_refresh(
     """
     kodi.settings["exclude_path_globs"] = "raw"
     source = make_source({"raw/a.jpg": jpeg_bytes()})
+    scan([source.path])
+    kodi.dialog_calls.clear()
     focus(f"{source.path}raw/a.jpg")
     kodi.script_dialog("select", 0)
 
